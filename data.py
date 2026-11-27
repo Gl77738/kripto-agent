@@ -76,7 +76,11 @@ class MarketData:
         while True:
             batch = retry(self.ex.fetch_ohlcv, symbol, timeframe, since=since, limit=page_limit)
             if not batch:
-                break
+                # nothing yet (e.g. before the pair was listed): skip one page forward
+                since += page_limit * step
+                if since > time.time() * 1000 - step:
+                    break
+                continue
             rows.extend(batch)
             nxt = batch[-1][0] + step
             if nxt <= since or len(batch) < 2:

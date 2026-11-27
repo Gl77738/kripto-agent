@@ -33,6 +33,7 @@ Opozorilo: dobička ne zagotavlja nič. To je tehnični projekt, ne naložbeni n
 | `run_paper.py` | 7-dnevni test v živo |
 | `report.py` | poročilo `report.md` in `trades.csv` |
 | `backtest.py` | backtest zadnjih 365 dni brez Clauda, po četrtletjih |
+| `trend_daily.py` | sledenje trendu na dnevnih svečah (dolgo/gotovina ali dolgo/kratko) proti kupi in drži |
 | `compare.py` | dva agenta na isti zgodovini (trenutne proti spremenjenim nastavitvam) |
 | `settings.py`, `static/settings.html` | stran z nastavitvami: meje, zapis v `config.yaml`, zgodovina |
 | `dashboard.py`, `static/dashboard.html` | okno za spremljanje rezultatov v brskalniku |
@@ -75,6 +76,24 @@ z nastavitvami. Pravila:
 4. Šele nato 7-dnevni test v živo, z vzporednima procesoma B (brez Clauda) in C (s Claudom).
 
 Za spremembo samo pri enem zagonu backtesta: `python backtest.py --set strategy.target_atr=3.5`.
+
+## Sledenje trendu na dnevnih svečah (`trend_daily.py`)
+
+Druga strategija, ločena od 15m agenta: za vsak kovanec enkrat na dan, po dnevnem zaprtju,
+`close > SMA(100)` pomeni dolgo pozicijo, sicer gotovino (ali kratko pozicijo v različici dolgo/kratko).
+Velikost se lahko prilagaja volatilnosti (cilj 40 % letno, nikoli vzvod). Izvedba ob odprtju naslednjega dne,
+s provizijami, zdrsom in pri kratkih pozicijah z dnevnim stroškom izposoje.
+
+```bash
+python trend_daily.py
+```
+
+```bash
+python trend_daily.py --symbols BTC/EUR ETH/EUR SOL/EUR
+```
+
+Izpiše primerjavo s »kupi in drži«, rezultat po letih in robustnost (SMA 50/100/150/200).
+Dnevne sveče z Bitstampa: BTC od 2016, ETH od 2017, SOL od 2022.
 
 ## 7-dnevni test v tmux
 

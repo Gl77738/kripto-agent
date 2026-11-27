@@ -17,3 +17,4 @@ stanje.html
 *.tmp
 config.yaml.bak
 config_changes.jsonl
+trend_results.json

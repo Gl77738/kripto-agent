@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-TF_MINUTES = {"1m": 1, "15m": 15, "1h": 60, "4h": 240}
+TF_MINUTES = {"1m": 1, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}
 
 
 def load_config(path: str | Path = "config.yaml") -> dict:
