@@ -91,6 +91,18 @@ ssh -L 8050:127.0.0.1:8050 uporabnik@streznik
 
 nato v brskalniku odpri http://localhost:8050.
 
+### Brez Pythona na svojem računalniku
+
+Agent sam potrebuje Python tam, kjer teče (na VPS-ju z Linuxom je Python že nameščen). Za ogled rezultatov
+pa ga ne potrebuješ:
+
+- Agent vsakih 15 minut osveži datoteko **`stanje.html`** (nastavitev `dashboard.snapshot`). To je ista
+  nadzorna plošča v eni datoteki s podatki v njej. Prenesi jo na svoj računalnik ali telefon in jo odpri
+  z dvoklikom v kateremkoli brskalniku. Ne osvežuje se sama: za novejše stanje jo prenesi znova.
+  Prenos z VPS-ja: `scp uporabnik@streznik:kripto-agent/stanje.html .` (ali WinSCP / FileZilla).
+- Ročno jo ustvariš z `python dashboard.py --export stanje.html` (na strežniku).
+- Za sprotno osveževanje uporabi SSH tunel iz prejšnjega razdelka; `ssh` je že vgrajen v Windows 10/11 in macOS.
+
 ## Vmesno in končno poročilo
 
 ```bash

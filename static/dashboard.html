@@ -148,6 +148,7 @@ footer { color: var(--text-tertiary); font-size: 12px; margin-top: 20px; }
   <footer id="footer"></footer>
 </div>
 
+<script>/*__EMBED__*/</script>
 <script>
 const REFRESH_S = Number("__REFRESH_S__") || 30;
 let STATE = null, RANGE = "all", TAB = "open";
@@ -425,10 +426,13 @@ function render() {
   }
   renderHeader(S); renderTiles(S); equityChart(S); pnlChart(S); renderEnv(S); renderTable(S);
   document.getElementById("footer").textContent =
-    `Baza: ${S.db} · osveženo ${dt(S.now)} · samodejno vsakih ${REFRESH_S} s · samo branje, okno ne more trgovati`;
+    window.__STATE__
+      ? `Posnetek stanja ${dt(S.now)} (datoteka se ne osvežuje sama) · baza: ${S.db}`
+      : `Baza: ${S.db} · osveženo ${dt(S.now)} · samodejno vsakih ${REFRESH_S} s · samo branje, okno ne more trgovati`;
 }
 
 async function load() {
+  if (window.__STATE__) { STATE = window.__STATE__; render(); return; }  // exported snapshot, no server
   try {
     const r = await fetch("/api/state", { cache: "no-store" });
     STATE = await r.json();
@@ -438,7 +442,7 @@ async function load() {
   render();
 }
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
-load(); setInterval(load, REFRESH_S * 1000);
+load(); if (!window.__STATE__) setInterval(load, REFRESH_S * 1000);
 </script>
 </body>
 </html>

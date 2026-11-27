@@ -45,6 +45,18 @@ def floor_15m(ts: pd.Timestamp) -> pd.Timestamp:
     return ts.floor("15min")
 
 
+def export_snapshot(cfg: dict) -> None:
+    """Refresh the self-contained dashboard file (dashboard.snapshot in config.yaml)."""
+    out = cfg.get("dashboard", {}).get("snapshot")
+    if not out:
+        return
+    try:
+        from dashboard import export_html
+        export_html(cfg["db_path"], cfg, out)
+    except Exception as e:  # noqa: BLE001 - a snapshot must never stop the agent
+        print(f"Posnetek nadzorne plošče ni uspel: {e}", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="7-dnevni simulacijski test")
     ap.add_argument("--config", default="config.yaml")
@@ -109,6 +121,7 @@ def main() -> int:
             agent.close_all(bids, "konec testa", "end", now)
             agent.snapshot_equity(now)
             j.set("finished", iso(now))
+            export_snapshot(cfg)
             print("Test končan. Poženi: python report.py")
             break
 
@@ -149,6 +162,7 @@ def main() -> int:
         if last_heartbeat is None or now - last_heartbeat >= timedelta(minutes=15):
             agent.snapshot_equity(now)
             last_heartbeat = now
+            export_snapshot(cfg)
         if agent.enforce_max_drawdown({}, now):
             print("Največji drawdown dosežen: pozicije zaprte, ustvarjena datoteka STOP.")
             break

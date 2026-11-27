@@ -63,3 +63,4 @@ dashboard:
   host: 127.0.0.1           # samo lokalno; na VPS dostopaj prek SSH tunela
   port: 8050
   refresh_s: 30
+  snapshot: stanje.html     # agent vsakih 15 min osveži samostojno datoteko (odpre se brez Pythona)

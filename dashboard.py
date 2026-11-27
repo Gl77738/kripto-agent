@@ -2,6 +2,7 @@
 
     python dashboard.py                    # paper.db, http://127.0.0.1:8050
     python dashboard.py --db backtest.db   # look at a backtest
+    python dashboard.py --export stanje.html   # one self-contained file, no server
 On a VPS keep host 127.0.0.1 and open it through an SSH tunnel:
     ssh -L 8050:127.0.0.1:8050 user@vps    then open http://localhost:8050
 
@@ -112,6 +113,18 @@ def build_state(db_path: str, cfg: dict) -> dict:
         j.db.close()
 
 
+def export_html(db_path: str, cfg: dict, out: str) -> str:
+    """Write a self-contained snapshot of the dashboard (data embedded, no server needed)."""
+    state = build_state(db_path, cfg)
+    data = json.dumps(state, default=str, ensure_ascii=False).replace("</", "<\\/")
+    html = PAGE.read_text(encoding="utf-8").replace("__REFRESH_S__", str(cfg["dashboard"]["refresh_s"]))
+    html = html.replace("/*__EMBED__*/", f"window.__STATE__ = {data};", 1)
+    tmp = Path(out).with_suffix(".tmp")
+    tmp.write_text(html, encoding="utf-8")
+    tmp.replace(out)  # atomic: a half-written file is never visible
+    return out
+
+
 def make_handler(db_path: str, cfg: dict):
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, ctype: str):
@@ -149,9 +162,13 @@ def main() -> None:
     ap.add_argument("--db", default=None)
     ap.add_argument("--host", default=None)
     ap.add_argument("--port", type=int, default=None)
+    ap.add_argument("--export", metavar="DATOTEKA", help="zapiši samostojen posnetek HTML in končaj")
     args = ap.parse_args()
     cfg = load_config(args.config)
     db = args.db or cfg["db_path"]
+    if args.export:
+        print(f"Zapisano: {export_html(db, cfg, args.export)} (odpri v brskalniku)")
+        return
     host = args.host or cfg["dashboard"]["host"]
     port = args.port or cfg["dashboard"]["port"]
     srv = ThreadingHTTPServer((host, port), make_handler(db, cfg))
