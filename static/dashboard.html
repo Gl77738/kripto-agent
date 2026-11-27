@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kripto agent – nadzor</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface-1: #ffffff; --surface-2: #f0f0ee; --border: #e2e2de;
+  --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8a8a8a;
+  --grid: #ececea; --axis: #c9c9c5;
+  --series-1: #257de0; --pos: #257de0; --neg: #ec4647; --neutral: #efefef;
+  --good: #0aac23; --good-text: #006c10; --warning: #fbb315; --critical: #dc3c3d; --critical-text: #b3261e;
+  --chip-good-bg: #e6f6e9; --chip-bad-bg: #fdeaea; --chip-warn-bg: #fff4d6; --chip-neutral-bg: #ececea;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+    --grid: #262626; --axis: #444444;
+    --series-1: #338ced; --pos: #338ced; --neg: #eb6263; --neutral: #383838;
+    --good: #0aac23; --good-text: #4fd166; --warning: #fbb315; --critical: #dc3c3d; --critical-text: #f08a8a;
+    --chip-good-bg: #12301a; --chip-bad-bg: #3a1717; --chip-warn-bg: #3a2e0f; --chip-neutral-bg: #2a2a2a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2e2e2e;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+  --grid: #262626; --axis: #444444;
+  --series-1: #338ced; --pos: #338ced; --neg: #eb6263; --neutral: #383838;
+  --good: #0aac23; --good-text: #4fd166; --warning: #fbb315; --critical: #dc3c3d; --critical-text: #f08a8a;
+  --chip-good-bg: #12301a; --chip-bad-bg: #3a1717; --chip-warn-bg: #3a2e0f; --chip-neutral-bg: #2a2a2a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+.spacer { flex: 1; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 600; background: var(--chip-neutral-bg); color: var(--text-primary); white-space: nowrap; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-tertiary); }
+.chip.good { background: var(--chip-good-bg); color: var(--good-text); } .chip.good .dot { background: var(--good); }
+.chip.bad { background: var(--chip-bad-bg); color: var(--critical-text); } .chip.bad .dot { background: var(--critical); }
+.chip.warn { background: var(--chip-warn-bg); } .chip.warn .dot { background: var(--warning); }
+.btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.btn[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+.progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; width: 100%; min-width: 180px; margin-top: 4px; }
+.progress > div { height: 100%; background: var(--series-1); border-radius: 999px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.tile .k { color: var(--text-secondary); font-size: 12px; }
+.tile .v { font-size: 22px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.tile .d { color: var(--text-secondary); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.grid2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; margin-bottom: 14px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+.row-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.row-head h2 { margin: 0; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+  white-space: nowrap; display: none; z-index: 5; color: var(--text-primary); }
+.tip b { font-variant-numeric: tabular-nums; }
+.empty { color: var(--text-secondary); padding: 28px 0; text-align: center; font-size: 13px; }
+.env { display: grid; gap: 10px; }
+.env-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.env-item .top { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.env-item .sym { font-weight: 600; }
+.env-item ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 12.5px; }
+.env-item .meta { color: var(--text-tertiary); font-size: 12px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; white-space: nowrap; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.wrap-text { min-width: 180px; max-width: 360px; }
+.pos { color: var(--good-text); } .neg { color: var(--critical-text); }
+.banner { border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; border: 1px solid var(--border); background: var(--surface-1); }
+.banner.bad { background: var(--chip-bad-bg); color: var(--critical-text); border-color: transparent; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; margin-top: 8px; }
+footer { color: var(--text-tertiary); font-size: 12px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Kripto agent – nadzor</h1>
+      <div class="sub" id="subtitle">Simulacija na pravih cenah, brez pravega denarja</div>
+    </div>
+    <span class="chip" id="status"><span class="dot"></span><span>Nalagam …</span></span>
+    <div class="spacer"></div>
+    <div>
+      <div class="sub" id="progress-label">Napredek testa</div>
+      <div class="progress" aria-hidden="true"><div id="progress-bar" style="width:0%"></div></div>
+    </div>
+    <button class="btn" id="theme" title="Preklopi temo">Tema</button>
+  </header>
+
+  <div id="banner"></div>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="row-head">
+        <h2>Kapital skozi čas</h2>
+        <div class="spacer"></div>
+        <button class="btn range" data-range="all" aria-pressed="true">Ves čas</button>
+        <button class="btn range" data-range="24h" aria-pressed="false">Zadnjih 24 ur</button>
+      </div>
+      <div class="chart" id="equity-chart"></div>
+      <details><summary>Tabela kapitala</summary><div class="table-wrap" id="equity-table"></div></details>
+    </section>
+    <section class="card">
+      <h2>Okolje zdaj</h2>
+      <div class="env" id="env"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-bottom:14px">
+    <h2>Rezultat po poslih (EUR)</h2>
+    <div class="chart" id="pnl-chart"></div>
+  </section>
+
+  <section class="card">
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="btn tab" data-tab="open" aria-pressed="true">Odprte pozicije</button>
+      <button class="btn tab" data-tab="trades" aria-pressed="false">Zaprti posli</button>
+      <button class="btn tab" data-tab="signals" aria-pressed="false">Signali</button>
+      <button class="btn tab" data-tab="llm" aria-pressed="false">Odločitve Clauda</button>
+      <button class="btn tab" data-tab="days" aria-pressed="false">Po dnevih</button>
+      <button class="btn tab" data-tab="errors" aria-pressed="false">Napake</button>
+    </div>
+    <div class="table-wrap" id="table"></div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
+<script>
+const REFRESH_S = Number("__REFRESH_S__") || 30;
+let STATE = null, RANGE = "all", TAB = "open";
+
+// ---------- theme ----------
+const themeBtn = document.getElementById("theme");
+try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+themeBtn.onclick = () => {
+  const cur = document.documentElement.dataset.theme ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("theme", next); } catch (e) {}
+  render();
+};
+
+// ---------- formatting ----------
+const nf = (d) => new Intl.NumberFormat("sl-SI", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (x, d = 2) => (x === null || x === undefined || Number.isNaN(x)) ? "–" : nf(d).format(x);
+const signed = (x, d = 2) => (x === null || x === undefined) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + nf(d).format(Math.abs(x));
+const price = (x) => x === null || x === undefined ? "–" : nf(x >= 1000 ? 2 : x >= 10 ? 3 : 4).format(x);
+const tz = () => (STATE && STATE.timezone) || "Europe/Ljubljana";
+const dt = (s, withDate = true) => {
+  if (!s) return "–";
+  const d = new Date(s);
+  return d.toLocaleString("sl-SI", { timeZone: tz(), day: withDate ? "2-digit" : undefined,
+    month: withDate ? "2-digit" : undefined, hour: "2-digit", minute: "2-digit" });
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cls = (x) => x > 0 ? "pos" : x < 0 ? "neg" : "";
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ago = (s) => s === null ? "–" : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${fmt(s / 3600, 1)} h`;
+
+// ---------- status & tiles ----------
+function renderHeader(S) {
+  const st = S.status, chip = document.getElementById("status");
+  let kind = "", label = "";
+  if (S.mode === "backtest") { kind = ""; label = "Backtest (brez Clauda)"; }
+  else if (st.halted) { kind = "bad"; label = "Ustavljen: " + st.halted; }
+  else if (st.finished) { kind = ""; label = "Test končan"; }
+  else if (st.heartbeat_age_s !== null && st.heartbeat_age_s < 180) { kind = "good"; label = "Agent teče"; }
+  else { kind = "bad"; label = "Ni signala " + ago(st.heartbeat_age_s); }
+  chip.className = "chip " + kind;
+  chip.innerHTML = `<span class="dot"></span><span>${esc(label)}</span>`;
+
+  const p = st.progress ?? 0;
+  document.getElementById("progress-bar").style.width = (p * 100).toFixed(1) + "%";
+  document.getElementById("progress-label").textContent =
+    `Napredek ${fmt(p * 100, 0)} % · ${dt(st.test_start)} – ${dt(st.test_end)}`;
+  const c = S.config;
+  document.getElementById("subtitle").textContent =
+    `${c.symbols.join(", ")} · Claude ${c.llm_enabled ? "vklopljen (" + c.model + ")" : "izklopljen"} · simulacija, brez pravega denarja`;
+
+  const b = document.getElementById("banner");
+  const warn = [];
+  if (st.stop_file) warn.push("Datoteka STOP obstaja: agent ne odpira novih poslov.");
+  if (S.mode !== "backtest" && !st.finished && st.heartbeat_age_s !== null && st.heartbeat_age_s > 180)
+    warn.push(`Zadnji heartbeat pred ${ago(st.heartbeat_age_s)}. Preveri, ali run_paper.py še teče.`);
+  b.innerHTML = warn.map((w) => `<div class="banner bad">⚠ ${esc(w)}</div>`).join("");
+}
+
+function renderTiles(S) {
+  const m = S.metrics;
+  const bh = Object.entries(m.buy_and_hold_pct || {}).map(([k, v]) => `${k.split("/")[0]} ${signed(v, 1)} %`).join(" · ");
+  const pf = m.profit_factor_inf ? "∞" : fmt(m.profit_factor);
+  const tiles = [
+    ["Kapital", `${fmt(m.equity)} €`, `začetek ${fmt(m.start_capital)} €`],
+    ["Donos", `${signed(m.return_pct)} %`, bh ? "kupi in drži: " + bh : ""],
+    ["P&L zaprtih poslov", `${signed(m.pnl_closed)} €`, `provizije ${fmt(m.fees)} €`],
+    ["Posli", `${m.n_closed} / ${m.n_open}`, "zaprti / odprti"],
+    ["Delež dobičkonosnih", m.win_rate === null ? "–" : `${fmt(m.win_rate, 0)} %`, `povprečno ${fmt(m.avg_r)} R`],
+    ["Profit factor", pf, m.avg_duration_min ? `trajanje ~${fmt(m.avg_duration_min, 0)} min` : ""],
+    ["Največji drawdown", `${fmt(m.max_drawdown_pct)} %`, `meja ${fmt(S.config.max_drawdown_pct, 0)} %`],
+    ["Klici Clauda", `${m.llm_calls}`, `~${fmt(m.llm_cost_usd, 3)} USD · ${m.llm_errors} napak`],
+    ["Okolje primerno", m.env_suitable_pct === null ? "–" : `${fmt(m.env_suitable_pct, 1)} %`, "delež časa"],
+  ];
+  document.getElementById("tiles").innerHTML = tiles.map(([k, v, d]) =>
+    `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="d">${esc(d)}</div></div>`).join("");
+}
+
+// ---------- charts ----------
+function niceTicks(min, max, n = 4) {
+  if (min === max) { min -= 1; max += 1; }
+  const step0 = (max - min) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((s) => s >= step0);
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, out = [];
+  for (let v = lo; v <= hi + step / 2; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+function equityChart(S) {
+  const el = document.getElementById("equity-chart");
+  let pts = (S.equity || []).map((r) => ({ t: new Date(r.time).getTime(), v: r.equity, dd: r.drawdown }));
+  if (RANGE === "24h" && pts.length) { const cut = pts[pts.length - 1].t - 86400e3; pts = pts.filter((p) => p.t >= cut); }
+  if (pts.length < 2) { el.innerHTML = `<div class="empty">Kapital se zapiše vsakih 15 minut. Podatki se prikažejo kmalu.</div>`; return; }
+  const W = Math.max(320, el.clientWidth), H = 260, m = { l: 56, r: 16, t: 12, b: 26 };
+  const base = S.config.start_capital;
+  const vals = pts.map((p) => p.v).concat([base]);
+  const ticks = niceTicks(Math.min(...vals), Math.max(...vals));
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  const X = (t) => m.l + (t - t0) / (t1 - t0 || 1) * (W - m.l - m.r);
+  const Y = (v) => m.t + (1 - (v - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+  const nX = Math.max(2, Math.min(6, Math.floor((W - m.l - m.r) / 120)));
+  const xt = Array.from({ length: nX }, (_, i) => t0 + (t1 - t0) * i / (nX - 1));
+  const span = t1 - t0;
+  const xl = (t) => new Date(t).toLocaleString("sl-SI", span > 2 * 86400e3
+    ? { timeZone: tz(), day: "2-digit", month: "2-digit" } : { timeZone: tz(), hour: "2-digit", minute: "2-digit" });
+  el.innerHTML = `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kapital skozi čas">
+    ${ticks.map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css("--grid")}"/>
+      <text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, v % 1 ? 1 : 0)} €</text>`).join("")}
+    <line x1="${m.l}" x2="${W - m.r}" y1="${Y(base)}" y2="${Y(base)}" stroke="${css("--text-tertiary")}" stroke-dasharray="4 4"/>
+    <text x="${W - m.r}" y="${Y(base) - 6}" text-anchor="end">začetni kapital</text>
+    ${xt.map((t, i) => `<text x="${X(t)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === nX - 1 ? "end" : "middle"}">${xl(t)}</text>`).join("")}
+    <path d="${line}" fill="none" stroke="${css("--series-1")}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <line id="eq-x" y1="${m.t}" y2="${H - m.b}" stroke="${css("--axis")}" visibility="hidden"/>
+    <circle id="eq-dot" r="4.5" fill="${css("--series-1")}" stroke="${css("--surface-1")}" stroke-width="2" visibility="hidden"/>
+    <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="eq-hit"/>
+  </svg><div class="tip" id="eq-tip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector("#eq-tip");
+  const vx = el.querySelector("#eq-x"), dot = el.querySelector("#eq-dot");
+  const move = (ev) => {
+    const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+    const t = t0 + (sx - m.l) / (W - m.l - m.r) * (t1 - t0);
+    let best = pts[0]; for (const p of pts) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
+    const px = X(best.t), py = Y(best.v);
+    vx.setAttribute("x1", px); vx.setAttribute("x2", px); vx.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.setAttribute("visibility", "visible");
+    tip.innerHTML = `${dt(new Date(best.t).toISOString())}<br>Kapital <b>${fmt(best.v)} €</b><br>Drawdown <b>${fmt(best.dd * 100)} %</b>`;
+    tip.style.display = "block";
+    const left = px * r.width / W;
+    tip.style.left = Math.min(Math.max(0, left + 12), r.width - tip.offsetWidth) + "px";
+    tip.style.top = Math.max(0, py * r.height / H - 40) + "px";
+  };
+  const hit = el.querySelector("#eq-hit");
+  hit.addEventListener("pointermove", move);
+  hit.addEventListener("pointerleave", () => { tip.style.display = "none"; vx.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+
+  const rowsT = (S.equity || []).slice(-96).reverse();
+  document.getElementById("equity-table").innerHTML = `<table><thead><tr><th>Čas</th><th class="n">Kapital €</th><th class="n">Drawdown %</th></tr></thead><tbody>
+    ${rowsT.map((r) => `<tr><td>${dt(r.time)}</td><td class="n">${fmt(r.equity)}</td><td class="n">${fmt(r.drawdown * 100)}</td></tr>`).join("")}
+  </tbody></table>`;
+}
+
+function pnlChart(S) {
+  const el = document.getElementById("pnl-chart");
+  const trades = (S.trades || []).slice().reverse();
+  if (!trades.length) { el.innerHTML = `<div class="empty">Še ni zaprtih poslov. Strategija trguje samo, ko je okolje primerno.</div>`; return; }
+  const W = Math.max(320, el.clientWidth), H = 200, m = { l: 56, r: 12, t: 10, b: 22 };
+  const vals = trades.map((t) => t.pnl_eur);
+  const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals));
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const Y = (v) => m.t + (1 - (v - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
+  const n = trades.length, slot = (W - m.l - m.r) / n, bw = Math.max(2, Math.min(28, slot - 2));
+  const r = Math.min(4, bw / 2);
+  const bar = (t, i) => {
+    const x = m.l + i * slot + (slot - bw) / 2, yz = Y(0), yv = Y(t.pnl_eur), up = t.pnl_eur >= 0;
+    const h = Math.max(1, Math.abs(yv - yz)), rr = Math.min(r, h);
+    // rounded at the data end, square at the baseline
+    const d = up
+      ? `M${x},${yz}V${yz - h + rr}Q${x},${yz - h} ${x + rr},${yz - h}H${x + bw - rr}Q${x + bw},${yz - h} ${x + bw},${yz - h + rr}V${yz}Z`
+      : `M${x},${yz}V${yz + h - rr}Q${x},${yz + h} ${x + rr},${yz + h}H${x + bw - rr}Q${x + bw},${yz + h} ${x + bw},${yz + h - rr}V${yz}Z`;
+    return `<path d="${d}" fill="${up ? css("--pos") : css("--neg")}"/>
+      <rect x="${m.l + i * slot}" y="${m.t}" width="${slot}" height="${H - m.t - m.b}" fill="transparent" data-i="${i}" class="hit"/>`;
+  };
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dobiček ali izguba po poslih">
+    ${ticks.map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? css("--axis") : css("--grid")}"/>
+      <text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${signed(v, Math.abs(y1 - y0) < 5 ? 1 : 0)}</text>`).join("")}
+    ${trades.map(bar).join("")}
+    <text x="${m.l}" y="${H - 4}">#${trades[0].id}</text><text x="${W - m.r}" y="${H - 4}" text-anchor="end">#${trades[n - 1].id}</text>
+  </svg><div class="tip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip");
+  el.querySelectorAll(".hit").forEach((h) => {
+    h.addEventListener("pointermove", (ev) => {
+      const t = trades[+h.dataset.i], rc = svg.getBoundingClientRect();
+      tip.innerHTML = `#${t.id} ${esc(t.symbol)} · ${dt(t.exit_time)}<br>P&L <b class="${cls(t.pnl_eur)}">${signed(t.pnl_eur)} €</b> (${signed(t.pnl_pct)} %)<br>${esc(t.sell_reason)}`;
+      tip.style.display = "block";
+      tip.style.left = Math.min(Math.max(0, ev.clientX - rc.left + 12), rc.width - tip.offsetWidth) + "px";
+      tip.style.top = "0px";
+    });
+    h.addEventListener("pointerleave", () => (tip.style.display = "none"));
+  });
+}
+
+// ---------- environment ----------
+function renderEnv(S) {
+  const el = document.getElementById("env");
+  const share = Object.fromEntries((S.environment_share || []).map((r) => [r.symbol, r.pct]));
+  if (!S.environment.length) { el.innerHTML = `<div class="empty">Prva ocena okolja ob naslednjem zaprtju 15m sveče.</div>`; return; }
+  el.innerHTML = S.environment.map((e) => {
+    const ok = !!e.suitable;
+    const reasons = (e.reasons || "").split("; ").filter(Boolean);
+    return `<div class="env-item">
+      <div class="top"><span class="sym">${esc(e.symbol)}</span>
+        <span class="chip ${ok ? "good" : "bad"}"><span class="dot"></span>${ok ? "✓ Primerno" : "✕ Neprimerno"}</span></div>
+      ${ok ? "" : `<ul>${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`}
+      <div class="meta">cena ${price(e.close)} · ATR ${fmt(e.atr_pct)} % · RSI ${fmt(e.rsi14, 0)}${e.spread_bps !== null ? ` · spread ${fmt(e.spread_bps, 1)} bps` : ""} · ${dt(e.time)}<br>
+      primerno ${fmt(share[e.symbol], 1)} % časa</div></div>`;
+  }).join("");
+}
+
+// ---------- tables ----------
+function claudeText(t) {
+  let r = []; try { r = JSON.parse(t.llm_reasons || "[]"); } catch (e) {}
+  return `<b>${esc(t.llm_decision || "")}</b>${r.length ? ": " + esc(r.join("; ")) : ""}`;
+}
+const table = (head, body, empty) => body.length
+  ? `<table><thead><tr>${head.map(([h, n]) => `<th class="${n ? "n" : ""}">${esc(h)}</th>`).join("")}</tr></thead><tbody>${body.join("")}</tbody></table>`
+  : `<div class="empty">${esc(empty)}</div>`;
+
+function renderTable(S) {
+  const el = document.getElementById("table");
+  if (TAB === "open") {
+    el.innerHTML = table([["Simbol"], ["Nakup"], ["Cena nakupa", 1], ["Zdaj", 1], ["Stop", 1], ["Cilj", 1], ["Nerealiziran P&L", 1], ["Razlog nakupa"], ["Claude"]],
+      S.open_positions.map((p) => `<tr><td>${esc(p.symbol)}</td><td>${dt(p.entry_time)}</td><td class="n">${price(p.entry_price)}</td>
+        <td class="n">${price(p.mark)}</td><td class="n">${price(p.stop)}${p.breakeven ? " (BE)" : ""}</td><td class="n">${price(p.target)}</td>
+        <td class="n ${cls(p.unrealized_eur)}">${signed(p.unrealized_eur)} € (${signed(p.unrealized_pct)} %)</td>
+        <td class="wrap-text">${esc(p.buy_reason)}</td><td class="wrap-text">${claudeText(p)}</td></tr>`),
+      "Ni odprtih pozicij.");
+  } else if (TAB === "trades") {
+    el.innerHTML = table([["#"], ["Simbol"], ["Nakup"], ["Cena", 1], ["Prodaja"], ["Cena", 1], ["P&L €", 1], ["P&L %", 1], ["Razlog nakupa"], ["Claude"], ["Razlog prodaje"]],
+      S.trades.map((t) => `<tr><td>${t.id}</td><td>${esc(t.symbol)}</td><td>${dt(t.entry_time)}</td><td class="n">${price(t.entry_price)}</td>
+        <td>${dt(t.exit_time)}</td><td class="n">${price(t.exit_price)}</td><td class="n ${cls(t.pnl_eur)}">${signed(t.pnl_eur)}</td>
+        <td class="n ${cls(t.pnl_pct)}">${signed(t.pnl_pct)}</td><td class="wrap-text">${esc(t.buy_reason)}</td>
+        <td class="wrap-text">${claudeText(t)}</td><td class="wrap-text">${esc(t.sell_reason)}</td></tr>`),
+      "Še ni zaprtih poslov.");
+  } else if (TAB === "signals") {
+    const chip = (s) => `<span class="chip ${s === "izveden" ? "good" : s === "zavrnil Claude" ? "warn" : ""}"><span class="dot"></span>${esc(s)}</span>`;
+    el.innerHTML = table([["Čas"], ["Simbol"], ["Status"], ["Razlog"], ["Vstop", 1], ["Stop", 1], ["Cilj", 1], ["Signal"]],
+      S.signals.map((s) => `<tr><td>${dt(s.time)}</td><td>${esc(s.symbol)}</td><td>${chip(s.status)}</td>
+        <td class="wrap-text">${esc(s.detail || "")}</td><td class="n">${price(s.entry)}</td><td class="n">${price(s.stop)}</td>
+        <td class="n">${price(s.target)}</td><td class="wrap-text">${esc(s.reason)}</td></tr>`),
+      "Še ni signalov. Signal nastane samo, ko je okolje primerno in se pojavi pullback na EMA20.");
+  } else if (TAB === "llm") {
+    el.innerHTML = table([["Čas"], ["Simbol"], ["Odločitev"], ["Razlogi"], ["Latenca", 1], ["Žetoni", 1], ["Cena USD", 1]],
+      S.llm_calls.map((c) => {
+        let r = {}; try { r = JSON.parse(c.response || "{}"); } catch (e) {}
+        const reasons = c.error ? "Napaka: " + c.error : (r.reasons || []).join("; ");
+        return `<tr><td>${dt(c.time)}</td><td>${esc(c.symbol)}</td><td><b>${esc(c.decision)}</b>${r.size_multiplier !== undefined && !c.error ? ` ×${fmt(r.size_multiplier)}` : ""}</td>
+          <td class="wrap-text">${esc(reasons)}</td><td class="n">${fmt(c.latency_ms / 1000, 1)} s</td>
+          <td class="n">${c.input_tokens} / ${c.output_tokens}</td><td class="n">${fmt(c.cost_usd, 4)}</td></tr>`;
+      }),
+      S.config.llm_enabled ? "Claude še ni bil poklican. Kliče se samo ob veljavnem signalu." : "Claude je izklopljen (kontrolna skupina).");
+  } else if (TAB === "days") {
+    el.innerHTML = table([["Dan"], ["Posli", 1], ["P&L €", 1]],
+      S.per_day.map((d) => `<tr><td>${esc(d.day)}</td><td class="n">${d.n}</td><td class="n ${cls(d.pnl)}">${signed(d.pnl)}</td></tr>`),
+      "Še ni zaprtih poslov.");
+  } else {
+    el.innerHTML = table([["Čas"], ["Simbol"], ["Kje"], ["Sporočilo"]],
+      S.errors.map((e) => `<tr><td>${dt(e.time)}</td><td>${esc(e.symbol || "")}</td><td>${esc(e.place)}</td><td class="wrap-text">${esc(e.message)}</td></tr>`),
+      "Ni napak.");
+  }
+}
+
+// ---------- wiring ----------
+document.querySelectorAll(".range").forEach((b) => b.onclick = () => {
+  RANGE = b.dataset.range;
+  document.querySelectorAll(".range").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  if (STATE) equityChart(STATE);
+});
+document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
+  TAB = b.dataset.tab;
+  document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  if (STATE) renderTable(STATE);
+});
+
+function render() {
+  const S = STATE; if (!S) return;
+  if (!S.ok) {
+    document.getElementById("tiles").innerHTML = "";
+    document.getElementById("banner").innerHTML = `<div class="banner">${esc(S.message)}</div>`;
+    return;
+  }
+  renderHeader(S); renderTiles(S); equityChart(S); pnlChart(S); renderEnv(S); renderTable(S);
+  document.getElementById("footer").textContent =
+    `Baza: ${S.db} · osveženo ${dt(S.now)} · samodejno vsakih ${REFRESH_S} s · samo branje, okno ne more trgovati`;
+}
+
+async function load() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    STATE = await r.json();
+  } catch (e) {
+    STATE = { ok: false, message: "Strežnik nadzorne plošče ni dosegljiv. Ali dashboard.py teče?" };
+  }
+  render();
+}
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+load(); setInterval(load, REFRESH_S * 1000);
+</script>
+</body>
+</html>

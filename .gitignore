@@ -1,0 +1,15 @@
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+STOP
+report.md
+trades.csv
+backtest_report.md
+backtest_trades.csv
+data_cache/
+__pycache__/
+.pytest_cache/
+*.log
+.venv/
