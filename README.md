@@ -92,7 +92,11 @@ python trend_daily.py
 python trend_daily.py --symbols BTC/EUR ETH/EUR SOL/EUR
 ```
 
-Izpiše primerjavo s »kupi in drži«, rezultat po letih in robustnost (SMA 50/100/150/200).
+Izpiše primerjavo s »kupi in drži«, rezultat po letih, vzvod 1x/2x/3x (z izposojo in likvidacijo) in
+robustnost (SMA 50/100/150/200). Stolpec »leta v plusu« je delež vseh 365-dnevnih obdobij s pozitivnim donosom.
+Vzvod se simulira na ravni računa: če najslabše dnevne cene potisnejo kapital pod 40 % uporabljene marže,
+se vse pozicije likvidirajo s provizijo 2 %. Strošek izposoje (privzeto 0,06 % na dan) je predpostavka;
+preveri dejanske pogoje na borzi.
 Dnevne sveče z Bitstampa: BTC od 2016, ETH od 2017, SOL od 2022.
 
 ## 7-dnevni test v tmux
