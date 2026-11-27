@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nastavitve agenta</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface-1: #ffffff; --surface-2: #f0f0ee; --border: #e2e2de;
+  --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8a8a8a;
+  --accent: #257de0; --accent-bg: #e8f1fc;
+  --good: #0aac23; --good-text: #006c10; --warning: #fbb315; --critical: #dc3c3d; --critical-text: #b3261e;
+  --chip-good-bg: #e6f6e9; --chip-bad-bg: #fdeaea; --chip-warn-bg: #fff4d6; --chip-neutral-bg: #ececea;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+    --accent: #338ced; --accent-bg: #15263b;
+    --good: #0aac23; --good-text: #4fd166; --warning: #fbb315; --critical: #dc3c3d; --critical-text: #f08a8a;
+    --chip-good-bg: #12301a; --chip-bad-bg: #3a1717; --chip-warn-bg: #3a2e0f; --chip-neutral-bg: #2a2a2a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2e2e2e;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+  --accent: #338ced; --accent-bg: #15263b;
+  --good: #0aac23; --good-text: #4fd166; --warning: #fbb315; --critical: #dc3c3d; --critical-text: #f08a8a;
+  --chip-good-bg: #12301a; --chip-bad-bg: #3a1717; --chip-warn-bg: #3a2e0f; --chip-neutral-bg: #2a2a2a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 110px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 14px; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--chip-neutral-bg); white-space: nowrap; }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); }
+.chip.good { background: var(--chip-good-bg); color: var(--good-text); } .chip.good .dot { background: var(--good); }
+.chip.bad { background: var(--chip-bad-bg); color: var(--critical-text); } .chip.bad .dot { background: var(--critical); }
+.chip.warn { background: var(--chip-warn-bg); } .chip.warn .dot { background: var(--warning); }
+.banner { border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; border: 1px solid var(--border); background: var(--surface-1); }
+.banner.warn { background: var(--chip-warn-bg); border-color: transparent; }
+.banner.bad { background: var(--chip-bad-bg); color: var(--critical-text); border-color: transparent; }
+.banner.ok { background: var(--chip-good-bg); color: var(--good-text); border-color: transparent; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; min-width: 0; }
+.side { position: sticky; top: 14px; }
+@media (max-width: 960px) { .side { position: static; } }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--border); align-items: center; }
+.row:first-of-type { border-top: 0; }
+@media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+.row.changed { background: linear-gradient(90deg, var(--accent-bg), transparent 70%); margin: 0 -16px; padding: 10px 16px; }
+.lbl { font-weight: 550; }
+.help { color: var(--text-secondary); font-size: 12.5px; }
+.meta { color: var(--text-tertiary); font-size: 12px; margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ctl { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+@media (max-width: 560px) { .ctl { justify-content: flex-start; } }
+.ctl input[type=number], .ctl select { width: 120px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-1); color: var(--text-primary); font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.ctl select { text-align: left; width: 170px; }
+.ctl input.invalid { border-color: var(--critical); outline: 1px solid var(--critical); }
+.ctl .unit { color: var(--text-secondary); font-size: 12px; min-width: 52px; }
+.ctl input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; font-size: 13px; }
+.kv .k { color: var(--text-secondary); }
+.kv .v { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.note { color: var(--text-secondary); font-size: 12px; margin-top: 10px; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface-1); border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 16px rgba(0,0,0,.06); z-index: 10; }
+.bar .in { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+th { color: var(--text-secondary); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pos { color: var(--good-text); } .neg { color: var(--critical-text); }
+.table-wrap { overflow-x: auto; }
+dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-1); color: var(--text-primary);
+  max-width: 560px; width: calc(100% - 32px); padding: 18px; }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+.diff li { margin: 4px 0; }
+.spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%;
+  display: inline-block; animation: spin 0.8s linear infinite; vertical-align: -2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Nastavitve agenta</h1>
+      <div class="sub" id="sub">Nalagam …</div>
+    </div>
+    <span class="chip" id="agent"><span class="dot"></span>…</span>
+    <div class="spacer"></div>
+    <a href="/">← Nadzorna plošča</a>
+    <button class="btn" id="theme">Tema</button>
+  </header>
+
+  <div id="msg"></div>
+
+  <div class="layout">
+    <main id="groups"></main>
+    <aside class="side">
+      <section class="card">
+        <h2>Kaj pomenijo te nastavitve</h2>
+        <div class="kv" id="derived"></div>
+        <div class="note">Izračun velja za osnutek na tej strani, pri najmanjšem ATR, ki ga filter okolja dovoli.
+          Prag rentabilnosti je delež dobičkonosnih poslov, potreben za ničlo po stroških.</div>
+      </section>
+      <section class="card" id="compare-card">
+        <h2>Primerjava dveh agentov</h2>
+        <div class="sub">A = shranjene nastavitve, B = osnutek na tej strani. Oba tečeta na istem letu zgodovine
+          (15m, Bitstamp), samo s pravili, s provizijami in zdrsom.</div>
+        <div id="compare" style="margin-top:10px"></div>
+      </section>
+      <section class="card">
+        <h2>Zgodovina sprememb</h2>
+        <div id="history" class="sub"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="bar"><div class="in">
+  <span id="count" class="sub">Ni sprememb</span>
+  <div class="spacer"></div>
+  <button class="btn" id="discard" disabled>Zavrzi spremembe</button>
+  <button class="btn" id="defaults">Privzete vrednosti</button>
+  <button class="btn" id="run-compare" disabled>Preizkusi na zgodovini (1 leto)</button>
+  <button class="btn primary" id="save" disabled>Shrani</button>
+</div></div>
+
+<dialog id="confirm">
+  <h2>Shrani nastavitve?</h2>
+  <ul class="diff" id="confirm-list"></ul>
+  <p class="sub" id="confirm-note"></p>
+  <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px">
+    <button class="btn" id="confirm-no">Prekliči</button>
+    <button class="btn primary" id="confirm-yes">Shrani</button>
+  </div>
+</dialog>
+
+<script>
+let DATA = null, DRAFT = {}, POLL = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nf = (d) => new Intl.NumberFormat("sl-SI", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (x, d = 2) => (x === null || x === undefined || Number.isNaN(x)) ? "–" : nf(d).format(x);
+const signed = (x, d = 2) => (x === null || x === undefined) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + nf(d).format(Math.abs(x));
+const show = (v) => typeof v === "boolean" ? (v ? "da" : "ne") : typeof v === "number" ? String(v).replace(".", ",") : String(v);
+
+try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+$("theme").onclick = () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("theme", next); } catch (e) {}
+};
+
+async function api(path, body) {
+  const opt = body ? { method: "POST", headers: { "Content-Type": "application/json", "X-Kripto-Agent": "1" },
+    body: JSON.stringify(body) } : { cache: "no-store" };
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({ ok: false, message: "Neveljaven odgovor strežnika" }));
+  if (!r.ok && j.ok !== false) j.ok = false;
+  return j;
+}
+
+function message(kind, text) { $("msg").innerHTML = text ? `<div class="banner ${kind}">${text}</div>` : ""; }
+
+// ---------- values ----------
+const spec = (key) => DATA.settings.find((s) => s.key === key);
+const current = (key) => key in DRAFT ? DRAFT[key] : spec(key).value;
+function changes() {
+  const out = {};
+  for (const [k, v] of Object.entries(DRAFT)) if (v !== spec(k).value) out[k] = v;
+  return out;
+}
+function riskier(s, v) {
+  if (typeof v !== "number") return false;
+  return (s.riskier === "up" && v > s.value) || (s.riskier === "down" && v < s.value);
+}
+function valid(s, v) {
+  if (s.type === "bool" || s.type === "choice") return true;
+  if (typeof v !== "number" || Number.isNaN(v)) return false;
+  if (s.type === "int" && !Number.isInteger(v)) return false;
+  return v >= s.min && v <= s.max;
+}
+const asPct = (s, v) => s.unit === "delež" && typeof v === "number" ? `= ${fmt(v * 100, v * 100 < 1 ? 2 : 1)} %` : "";
+
+// ---------- render ----------
+function renderGroups() {
+  const groups = [...new Set(DATA.settings.map((s) => s.group))];
+  $("groups").innerHTML = groups.map((g) => `<section class="card"><h2>${esc(g)}</h2>${
+    DATA.settings.filter((s) => s.group === g).map(rowHtml).join("")}</section>`).join("");
+  document.querySelectorAll("[data-key]").forEach((el) => {
+    const ev = el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input";
+    el.addEventListener(ev, () => onEdit(el));
+  });
+}
+
+function rowHtml(s) {
+  const v = current(s.key), id = "f-" + s.key.replace(".", "-");
+  let ctl;
+  if (s.type === "bool") ctl = `<input type="checkbox" id="${id}" data-key="${s.key}" ${v ? "checked" : ""}>`;
+  else if (s.type === "choice") ctl = `<select id="${id}" data-key="${s.key}">${s.choices.map((c) =>
+    `<option ${c === v ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
+  else ctl = `<input type="number" id="${id}" data-key="${s.key}" value="${v}" min="${s.min}" max="${s.max}" step="${s.step}">`;
+  return `<div class="row" id="row-${id}">
+    <div><label class="lbl" for="${id}">${esc(s.label)}</label>
+      ${s.help ? `<div class="help">${esc(s.help)}</div>` : ""}
+      <div class="meta" id="meta-${id}"></div></div>
+    <div class="ctl">${ctl}<span class="unit">${esc(s.unit === "delež" ? "" : s.unit)}</span></div>
+  </div>`;
+}
+
+function updateRow(s) {
+  const id = "f-" + s.key.replace(".", "-"), v = current(s.key);
+  const changed = v !== s.value, el = $(id);
+  $("row-" + id).classList.toggle("changed", changed);
+  if (el.type === "number") el.classList.toggle("invalid", !valid(s, v));
+  const bits = [];
+  const pct = asPct(s, v); if (pct) bits.push(esc(pct));
+  if (s.type !== "bool" && s.type !== "choice") bits.push(`dovoljeno ${show(s.min)} – ${show(s.max)}`);
+  if (s.default !== null && s.default !== undefined && s.default !== v) bits.push(`privzeto ${esc(show(s.default))}`);
+  if (changed) bits.push(`shranjeno ${esc(show(s.value))}`);
+  if (changed && riskier(s, v)) bits.push(`<span class="chip warn"><span class="dot"></span>⚠ večje tveganje</span>`);
+  if (!valid(s, v)) bits.push(`<span class="chip bad"><span class="dot"></span>izven dovoljenega</span>`);
+  $("meta-" + id).innerHTML = bits.join(" · ");
+}
+
+function onEdit(el) {
+  const s = spec(el.dataset.key);
+  let v;
+  if (s.type === "bool") v = el.checked;
+  else if (s.type === "choice") v = el.value;
+  else v = el.value === "" ? NaN : Number(el.value);
+  DRAFT[s.key] = v;
+  updateRow(s); renderDerived(); renderBar();
+}
+
+function renderBar() {
+  const c = changes(), n = Object.keys(c).length;
+  const bad = DATA.settings.some((s) => !valid(s, current(s.key)));
+  const rsi = current("strategy.rsi_min") >= current("strategy.rsi_max");
+  $("count").textContent = n ? `${n} ${n === 1 ? "sprememba" : n === 2 ? "spremembi" : n < 5 ? "spremembe" : "sprememb"} (še ni shranjeno)` : "Ni sprememb";
+  $("discard").disabled = !n;
+  $("save").disabled = !n || bad || rsi;
+  const running = $("run-compare").dataset.running === "1";
+  $("run-compare").disabled = !n || bad || rsi || running;
+}
+
+function renderDerived() {
+  const g = (k) => current(k);
+  const rt = 2 * (g("risk.fee_per_side") + g("risk.slippage")) * 100;          // % round trip
+  const minAtr = g("risk.cost_multiple") * rt / g("strategy.target_atr");    // % ATR the environment requires
+  const loss = g("strategy.stop_atr") * minAtr + rt, win = g("strategy.target_atr") * minAtr - rt;
+  const be = loss / (loss + win) * 100;
+  const cap = g("risk.start_capital"), risk = cap * g("risk.risk_per_trade");
+  const pos = Math.min(risk / (g("strategy.stop_atr") * minAtr / 100), cap * g("risk.max_position_pct"));
+  const prices = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] }[g("llm.model")] || [4, 20];
+  const outTok = { low: 600, medium: 1500, high: 3000 }[g("llm.effort")] || 600;
+  const call = 1750 / 1e6 * prices[0] + outTok / 1e6 * prices[1];
+  const rows = [
+    ["Stroški celotnega posla", `${fmt(rt)} %`],
+    ["Najmanjši ATR (15m) za vstop", `${fmt(minAtr)} %`],
+    ["Največji ATR", `${fmt(g("risk.max_atr_pct"), 1)} %`],
+    ["Razmerje cilj : stop", `${fmt(g("strategy.target_atr") / g("strategy.stop_atr"))} : 1`],
+    ["Prag rentabilnosti", `${fmt(be, 0)} % zmag`],
+    ["Pozicija pri tem ATR", `${fmt(pos, 0)} EUR`],
+    ["Izguba ob stopu (s stroški)", `${fmt(pos * loss / 100)} EUR`],
+    ["Dobiček ob cilju (po stroških)", `${fmt(pos * win / 100)} EUR`],
+    ["Cena klica Clauda (ocena)", g("llm.enabled") ? `~${fmt(call, 3)} USD` : "izklopljen"],
+    ["Največ na dan za Clauda", g("llm.enabled") ? `~${fmt(call * g("risk.max_llm_calls_per_day"), 2)} USD` : "–"],
+  ];
+  const warn = minAtr > g("risk.max_atr_pct")
+    ? `<div class="banner bad" style="grid-column:1/-1;margin:6px 0 0">Najmanjši ATR je večji od največjega: okolje ne bo nikoli primerno.</div>` : "";
+  $("derived").innerHTML = rows.map(([k, v]) => `<div class="k">${esc(k)}</div><div class="v">${v}</div>`).join("") + warn;
+}
+
+function renderHistory() {
+  const h = DATA.history || [];
+  $("history").innerHTML = h.length ? h.slice(0, 12).map((e) => `<div style="margin-bottom:8px">
+    <b>${new Date(e.time).toLocaleString("sl-SI", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</b><br>
+    ${e.changes.map((c) => `${esc(c.label)}: ${esc(show(c.old))} → ${esc(show(c.new))}${c.riskier ? " ⚠" : ""}`).join("<br>")}</div>`).join("")
+    : "Še ni sprememb.";
+}
+
+function renderHeader() {
+  $("sub").textContent = `${DATA.exchange} · ${DATA.symbols.join(", ")} · test ${DATA.duration_days} dni · simulacija, brez pravega denarja`;
+  const a = $("agent");
+  if (DATA.agent_running) { a.className = "chip good"; a.innerHTML = `<span class="dot"></span>Agent teče`; }
+  else { a.className = "chip"; a.innerHTML = `<span class="dot"></span>Agent ne teče`; }
+}
+
+// ---------- compare ----------
+const METRICS = [
+  ["Končni kapital", "equity", 2, " €"], ["Donos", "return_pct", 2, " %"], ["Posli", "n_closed", 0, ""],
+  ["Delež zmag", "win_rate", 1, " %"], ["Profit factor", "profit_factor", 2, ""], ["Povprečen R", "avg_r", 2, ""],
+  ["Največji drawdown", "max_drawdown_pct", 2, " %"], ["Provizije", "fees", 2, " €"], ["Okolje primerno", "env_suitable_pct", 1, " %"],
+];
+const better = { return_pct: 1, equity: 1, win_rate: 1, profit_factor: 1, avg_r: 1, max_drawdown_pct: -1, fees: -1 };
+function mval(m, k) { return k === "profit_factor" && m.profit_factor_inf ? Infinity : m[k]; }
+function mfmt(m, k, d, u) { const v = mval(m, k); return v === Infinity ? "∞" : v === null || v === undefined ? "–" : fmt(v, d) + u; }
+
+function renderCompare(st) {
+  const el = $("compare"), btn = $("run-compare");
+  btn.dataset.running = st.status === "running" ? "1" : "0";
+  renderBar();
+  if (st.status === "idle") { el.innerHTML = `<div class="sub">Spremeni nastavitev in klikni »Preizkusi na zgodovini«. Traja nekaj minut.</div>`; return; }
+  const diff = (st.diff || []).map((d) => `${esc(d.label)}: ${esc(show(d.old))} → ${esc(show(d.new))}`).join("<br>");
+  if (st.status === "running") {
+    const sec = Math.round((Date.now() - new Date(st.started)) / 1000);
+    el.innerHTML = `<div><span class="spinner"></span> Teče ${Math.floor(sec / 60)} min ${sec % 60} s (običajno 3–6 min)</div><div class="sub" style="margin-top:6px">B: ${diff}</div>`;
+    return;
+  }
+  if (st.status === "error") { el.innerHTML = `<div class="banner bad">Primerjava ni uspela: ${esc(st.message)}</div>`; return; }
+  const a = st.a, b = st.b;
+  const rows = METRICS.map(([label, k, d, u]) => {
+    const va = mval(a, k), vb = mval(b, k);
+    let c = "";
+    if (better[k] && va !== null && vb !== null && va !== vb) c = (vb - va) * better[k] > 0 ? "pos" : "neg";
+    return `<tr><td>${esc(label)}</td><td class="n">${mfmt(a, k, d, u)}</td><td class="n ${c}">${mfmt(b, k, d, u)}</td></tr>`;
+  }).join("");
+  const bh = Object.entries(a.buy_and_hold_pct || {}).map(([s, r]) => `${s.split("/")[0]} ${signed(r, 1)} %`).join(" · ");
+  const pb = Object.fromEntries((b.periods || []).map((p) => [p.period, p]));
+  const per = (a.periods || []).map((p) => {
+    const q = pb[p.period] || {};
+    return `<tr><td>${esc(p.period)}</td><td class="n ${p.return_pct > 0 ? "pos" : p.return_pct < 0 ? "neg" : ""}">${signed(p.return_pct)} %</td><td class="n">${p.trades}</td>
+      <td class="n ${q.return_pct > 0 ? "pos" : q.return_pct < 0 ? "neg" : ""}">${signed(q.return_pct)} %</td><td class="n">${q.trades ?? "–"}</td></tr>`;
+  }).join("");
+  const verdict = b.return_pct > a.return_pct
+    ? `B je v tem letu donosnejši za ${fmt(b.return_pct - a.return_pct)} odstotne točke.`
+    : b.return_pct < a.return_pct ? `B je v tem letu slabši za ${fmt(a.return_pct - b.return_pct)} odstotne točke.` : "A in B imata enak donos.";
+  el.innerHTML = `<div class="sub">B: ${diff}</div>
+    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th></th><th class="n">A</th><th class="n">B</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p style="margin:10px 0 4px"><b>${esc(verdict)}</b></p>
+    <div class="sub">Kupi in drži: ${esc(bh)}</div>
+    <h2 style="margin-top:14px">Po četrtletjih</h2>
+    <div class="table-wrap"><table><thead><tr><th></th><th class="n">A</th><th class="n">posli</th><th class="n">B</th><th class="n">posli</th></tr></thead><tbody>${per}</tbody></table></div>
+    <div class="note">Ena preteklo leto ni zagotovilo za prihodnost. Dobra sprememba izboljša večino četrtletij, ne le skupnega rezultata.</div>`;
+}
+
+async function pollCompare() {
+  const st = await api("/api/compare");
+  renderCompare(st);
+  clearTimeout(POLL);
+  if (st.status === "running") POLL = setTimeout(pollCompare, 3000);
+}
+
+$("run-compare").onclick = async () => {
+  const r = await api("/api/compare", { changes: changes(), days: 365 });
+  if (!r.ok) { message("bad", esc(r.message)); return; }
+  message("", ""); pollCompare();
+};
+
+// ---------- save ----------
+$("save").onclick = () => {
+  const c = changes();
+  $("confirm-list").innerHTML = Object.entries(c).map(([k, v]) => {
+    const s = spec(k);
+    return `<li>${esc(s.label)}: <b>${esc(show(s.value))}</b> → <b>${esc(show(v))}</b>${riskier(s, v) ? ` <span class="chip warn"><span class="dot"></span>⚠ večje tveganje</span>` : ""}</li>`;
+  }).join("");
+  $("confirm-note").textContent = DATA.agent_running
+    ? "Agent teče: nove nastavitve začne uporabljati v eni minuti. Sprememba med testom pomeša rezultate, zato jo zapiši."
+    : "Nastavitve se zapišejo v config.yaml in veljajo ob naslednjem zagonu agenta.";
+  $("confirm").showModal();
+};
+$("confirm-no").onclick = () => $("confirm").close();
+$("confirm-yes").onclick = async () => {
+  $("confirm").close();
+  const r = await api("/api/settings", { changes: changes() });
+  if (!r.ok) { message("bad", "Ni shranjeno: " + esc(r.message)); return; }
+  message("ok", `Shranjeno (${r.diff.length}). Prejšnja različica je v config.yaml.bak.`);
+  await load();
+};
+$("discard").onclick = () => { DRAFT = {}; renderAll(); };
+$("defaults").onclick = () => {
+  for (const s of DATA.settings) if (s.default !== null && s.default !== undefined) DRAFT[s.key] = s.default;
+  renderAll();
+};
+
+function renderAll() {
+  renderHeader(); renderGroups(); DATA.settings.forEach(updateRow); renderDerived(); renderBar(); renderHistory();
+}
+
+async function load() {
+  const d = await api("/api/settings").catch(() => null);
+  if (!d || !d.ok) { message("bad", esc((d && d.message) || "Strežnik ni dosegljiv. Ali dashboard.py teče?")); return; }
+  DATA = d; DRAFT = {};
+  renderAll();
+  pollCompare();
+}
+addEventListener("beforeunload", (e) => { if (DATA && Object.keys(changes()).length) { e.preventDefault(); e.returnValue = ""; } });
+load();
+</script>
+</body>
+</html>

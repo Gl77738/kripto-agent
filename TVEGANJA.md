@@ -1,22 +1,25 @@
 # Največja tveganja tega agenta
 
 Razvrščeno od najpomembnejšega. Številke veljajo za privzete nastavitve (`config.yaml`: 500 EUR, Kraken taker 0,26 %,
-zdrs 0,05 %, `claude-opus-5-5`) in za backtest zadnjih 90 dni (30. 8. – 27. 11. 2026).
+zdrs 0,05 %, `claude-opus-5-5`) in za backtest zadnjega leta (27. 11. 2025 – 27. 11. 2026, 15m sveče z Bitstampa).
 
 ## 1. Strategija nima dokazane prednosti
 
-- V 90-dnevnem backtestu je agent naredil **1 posel** (+0,03 %). To ni dokaz, da strategija deluje, ampak da
-  večinoma ne trguje. V istem obdobju so BTC, ETH in SOL padli za 19–28 %, zato je mirovanje izgledalo dobro.
-- Ko pravila omilimo, je rezultat negativen:
+- V enem letu je agent s trenutnimi nastavitvami naredil **8 poslov in izgubil 2,2 %** (25 % zmag, profit factor 0,11).
+  Kupi in drži je v istem letu izgubil 31–46 %, zato majhna izguba izgleda dobro, a izhaja iz tega,
+  da agent skoraj ne trguje. V bikovskem Q3 2026 (trg +44 do +72 %) je izgubil 1,7 %.
+- Primerjava dveh agentov (A = trenutno, B = ena sprememba), isto leto:
 
-  | Različica | Posli | Donos | Delež zmag | Profit factor |
-  |---|---|---|---|---|
-  | privzeto (`cost_multiple 3`) | 1 | +0,03 % | – | – |
-  | `cost_multiple 1.5` | 39 | −8,0 % (sprožen kill switch) | 21 % | 0,09 |
-  | maker 0,16 % + `cost_multiple 2` | 55 | −5,7 % | 35 % | 0,29 |
+  | Agent | Sprememba | Donos | Posli | Zmage | Profit factor |
+  |---|---|---|---|---|---|
+  | A | trenutne nastavitve | −2,21 % | 8 | 25 % | 0,11 |
+  | B1 | provizija 0,16 % (maker) | −8,09 % (kill switch) | 78 | 32 % | 0,37 |
+  | B2 | cilj 3,5 ATR | −8,09 % (kill switch) | 45 | 29 % | 0,23 |
+  | B3 | `cost_multiple 2` | −8,14 % (kill switch) | 40 | 12 % | 0,15 |
+  | B4 | časovni izhod 48 sveč | −2,03 % | 8 | 25 % | 0,18 |
 
-- 90 dni je kratko obdobje z enim samim režimom trga (padanje). V bikovskem trgu se bo agent obnašal drugače
-  in tega backtest ne pokaže.
+- Vsaka sprememba, ki poveča število poslov, izgubi ~8 % in sproži varovalko. Pravilo vstopa po stroških
+  nima prednosti; več prilagajanja teh nastavitev tega ne bo popravilo.
 - Javni rezultati podpirajo previdnost: v Alpha Areni sta bila v plusu le 2 od 6 LLM-jev, v produkcijski študiji
   je bilo neto pozitivnih le 15 % LLM agentov.
 

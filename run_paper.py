@@ -16,10 +16,13 @@ import sys
 import time
 from datetime import timedelta
 
+from pathlib import Path
+
 import pandas as pd
 from dotenv import load_dotenv
 
 import features
+import settings
 from agent import Agent
 from data import MarketData
 from journal import Journal
@@ -69,15 +72,17 @@ def main() -> int:
         print("Dovoljen je samo mode: paper. Pravo trgovanje je onemogočeno.")
         return 2
 
+    config_path = Path(args.config)
+    config_mtime = config_path.stat().st_mtime
     j = Journal(cfg["db_path"])
     md = MarketData(cfg["exchange"])
     llm = None
-    if cfg["llm"]["enabled"]:
-        if not os.getenv("ANTHROPIC_API_KEY"):
-            print("Manjka ANTHROPIC_API_KEY v .env (ali nastavi llm.enabled: false).")
-            return 2
+    if os.getenv("ANTHROPIC_API_KEY"):
         from llm_filter import ClaudeFilter
         llm = ClaudeFilter(cfg, j)
+    elif cfg["llm"]["enabled"]:
+        print("Manjka ANTHROPIC_API_KEY v .env (ali nastavi llm.enabled: false).")
+        return 2
     agent = Agent(cfg, j, llm, stop_file=cfg.get("stop_file", "STOP"))
 
     signal.signal(signal.SIGINT, _stop)
@@ -110,6 +115,20 @@ def main() -> int:
     while RUNNING:
         now = utc_now()
         j.set("heartbeat", iso(now))
+
+        # settings changed (e.g. from the dashboard)? reload strategy / risk / llm in place
+        try:
+            mtime = config_path.stat().st_mtime
+            if mtime != config_mtime:
+                config_mtime = mtime
+                changed = settings.reload_into(cfg, config_path)
+                if changed:
+                    log = j.get("config_changes") or []
+                    log.append({"time": iso(now), "keys": changed})
+                    j.set("config_changes", log[-100:])
+                    print(f"{now:%m-%d %H:%M} nove nastavitve: {', '.join(changed)}", flush=True)
+        except Exception as e:  # noqa: BLE001 - keep running on the old settings
+            j.log_error("config_reload", repr(e))
 
         if now >= end:
             bids = {}

@@ -1,0 +1,67 @@
+# Privzete nastavitve (referenca za gumb "Ponastavi" na strani z nastavitvami). Ne spreminjaj.
+# Simulacijski (paper) kripto agent. Pravo trgovanje je onemogočeno.
+mode: paper
+exchange: kraken            # javni podatki v živo (cene, knjiga naročil)
+history_exchange: bitstamp  # zgodovinske 15m sveče za backtest (Kraken vrne le zadnjih 720 sveč)
+symbols: [BTC/EUR, ETH/EUR, SOL/EUR]
+quote_currency: EUR
+
+duration_days: 7
+db_path: paper.db
+timezone: Europe/Ljubljana
+stop_file: STOP
+
+features:
+  # Percentil realizirane volatilnosti: okno v dneh za vsak časovni okvir.
+  # Kraken za 15m vrne le ~7,5 dneva, zato je okno za 15m 7 dni (enako v backtestu).
+  vol_lookback_days: {"15m": 7, "1h": 30, "4h": 30}
+  vol_window_bars: 20       # realizirana volatilnost = std donosov zadnjih N sveč
+  slope_bars: 5
+  book_depth_pct: 0.5       # globina knjige do ±0,5 % od sredine
+
+strategy:
+  pullback_lookback: 8
+  rsi_min: 45
+  rsi_max: 70
+  max_dist_ema50_atr: 2.5
+  stop_atr: 1.5
+  target_atr: 2.5
+  breakeven_trigger_atr: 1.5
+  time_exit_bars: 16        # 16 x 15m = 4 ure
+  max_vol_percentile: 0.90
+
+risk:
+  start_capital: 500
+  risk_per_trade: 0.005
+  max_position_pct: 0.30
+  max_open_positions: 2
+  max_positions_per_symbol: 1
+  max_trades_per_day: 8
+  min_minutes_between_entries_same_symbol: 30
+  daily_loss_limit: 0.02             # ustavi vstope do polnoči po UTC
+  consecutive_losses_pause: 3        # 3 zaporedne izgube ...
+  pause_minutes: 120                 # ... = premor 120 minut
+  max_drawdown: 0.08                 # ustvari datoteko STOP in ustavi agenta
+  cost_multiple: 3
+  max_atr_pct: 1.5
+  max_spread_bps: 10
+  min_depth_eur: 50000
+  fee_per_side: 0.0026
+  slippage: 0.0005
+  max_llm_calls_per_day: 40
+
+llm:
+  enabled: true
+  model: claude-opus-5-5
+  effort: low               # filter je rutinska odločitev; višji effort = dražji klici
+  max_tokens: 2000
+  timeout_s: 20
+  # cena v USD na milijon žetonov (za oceno stroškov v poročilu)
+  price_input_per_mtok: 4.0
+  price_output_per_mtok: 20.0
+
+dashboard:
+  host: 127.0.0.1           # samo lokalno; na VPS dostopaj prek SSH tunela
+  port: 8050
+  refresh_s: 30
+  snapshot: stanje.html     # agent vsakih 15 min osveži samostojno datoteko (odpre se brez Pythona)

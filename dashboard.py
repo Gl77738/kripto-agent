@@ -6,7 +6,9 @@
 On a VPS keep host 127.0.0.1 and open it through an SSH tunnel:
     ssh -L 8050:127.0.0.1:8050 user@vps    then open http://localhost:8050
 
-Read-only: the database is opened in read-only mode, the page cannot trade.
+The database is opened read-only and the pages cannot trade. The settings page
+(/nastavitve) can change config.yaml (validated, with hard bounds); a running
+agent picks the change up within a minute.
 Standard library only (plus the project's own modules).
 """
 from __future__ import annotations
@@ -14,15 +16,18 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import settings
 from journal import Journal
 from report import compute_metrics, current_marks, per_day
 from utils import load_config, parse_iso, utc_now
 
 ROOT = Path(__file__).parent
 PAGE = ROOT / "static" / "dashboard.html"
+SETTINGS_PAGE = ROOT / "static" / "settings.html"
 
 
 class ReadOnlyJournal(Journal):
@@ -125,7 +130,63 @@ def export_html(db_path: str, cfg: dict, out: str) -> str:
     return out
 
 
-def make_handler(db_path: str, cfg: dict):
+class CompareJob:
+    """One background comparison at a time: current settings (A) vs draft settings (B)."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.state = {"status": "idle"}
+
+    def start(self, cfg_a: dict, cfg_b: dict, diff: list, days: int) -> bool:
+        with self.lock:
+            if self.state.get("status") == "running":
+                return False
+            self.state = {"status": "running", "started": utc_now().isoformat(), "days": days, "diff": diff}
+        threading.Thread(target=self._run, args=(cfg_a, cfg_b, days), daemon=True).start()
+        return True
+
+    def _run(self, cfg_a, cfg_b, days):
+        import backtest
+        try:
+            a, b = backtest.compare(cfg_a, cfg_b, days)
+            with self.lock:
+                self.state.update(status="done", finished=utc_now().isoformat(), a=a, b=b)
+        except Exception as e:  # noqa: BLE001
+            with self.lock:
+                self.state.update(status="error", message=f"{type(e).__name__}: {e}")
+
+    def snapshot(self) -> dict:
+        with self.lock:
+            return dict(self.state)
+
+
+def settings_state(config_path: str, db_path: str) -> dict:
+    cfg = load_config(config_path)
+    defaults_path = Path(config_path).with_name("config.defaults.yaml")
+    defaults = load_config(defaults_path) if defaults_path.exists() else None
+    running = None
+    if Path(db_path).exists():
+        j = ReadOnlyJournal(db_path)
+        try:
+            hb = parse_iso(j.get("heartbeat"))
+            running = bool(hb and (utc_now() - hb).total_seconds() < 180 and not j.get("finished"))
+        finally:
+            j.db.close()
+    return {
+        "ok": True,
+        "settings": settings.describe(cfg, defaults),
+        "history": settings.history(config_path),
+        "agent_running": running,
+        "symbols": cfg["symbols"],
+        "exchange": cfg["exchange"],
+        "duration_days": cfg["duration_days"],
+    }
+
+
+def make_handler(db_path: str, cfg: dict, config_path: str = "config.yaml"):
+    job = CompareJob()
+    allowed_hosts = {f"127.0.0.1:{cfg['dashboard']['port']}", f"localhost:{cfg['dashboard']['port']}"}
+
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, ctype: str):
             self.send_response(code)
@@ -135,18 +196,67 @@ def make_handler(db_path: str, cfg: dict):
             self.end_headers()
             self.wfile.write(body)
 
+        def _json(self, code: int, obj) -> None:
+            self._send(code, json.dumps(obj, default=str, ensure_ascii=False).encode("utf-8"),
+                       "application/json; charset=utf-8")
+
+        def _page(self, page: Path) -> None:
+            html = page.read_text(encoding="utf-8").replace("__REFRESH_S__", str(cfg["dashboard"]["refresh_s"]))
+            self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
+
         def do_GET(self):  # noqa: N802
             path = self.path.split("?")[0]
             if path in ("/", "/index.html"):
-                html = PAGE.read_text(encoding="utf-8").replace("__REFRESH_S__", str(cfg["dashboard"]["refresh_s"]))
-                self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
+                self._page(PAGE)
+            elif path in ("/nastavitve", "/settings"):
+                self._page(SETTINGS_PAGE)
             elif path == "/api/state":
                 try:
-                    body = json.dumps(build_state(db_path, cfg), default=str, ensure_ascii=False)
-                    self._send(200, body.encode("utf-8"), "application/json; charset=utf-8")
+                    self._json(200, build_state(db_path, cfg))
                 except Exception as e:  # noqa: BLE001
-                    msg = json.dumps({"ok": False, "message": f"Napaka pri branju baze: {e}"})
-                    self._send(500, msg.encode("utf-8"), "application/json")
+                    self._json(500, {"ok": False, "message": f"Napaka pri branju baze: {e}"})
+            elif path == "/api/settings":
+                try:
+                    self._json(200, settings_state(config_path, db_path))
+                except Exception as e:  # noqa: BLE001
+                    self._json(500, {"ok": False, "message": f"Napaka pri branju nastavitev: {e}"})
+            elif path == "/api/compare":
+                self._json(200, job.snapshot())
+            else:
+                self._send(404, b"not found", "text/plain")
+
+        def do_POST(self):  # noqa: N802
+            # Writes are accepted only from this page on this machine: the Host header must be
+            # localhost (blocks DNS rebinding) and a custom header must be present (blocks
+            # cross-site form posts, which cannot set custom headers).
+            if self.headers.get("Host") not in allowed_hosts or self.headers.get("X-Kripto-Agent") != "1":
+                return self._json(403, {"ok": False, "message": "Zavrnjeno: dovoljeno samo z lokalne strani."})
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(n, 100_000)) or b"{}")
+            except (ValueError, json.JSONDecodeError):
+                return self._json(400, {"ok": False, "message": "Neveljaven zahtevek."})
+            path = self.path.split("?")[0]
+            changes = body.get("changes") or {}
+            if path == "/api/settings":
+                try:
+                    diff = settings.save(config_path, changes)
+                    self._json(200, {"ok": True, "diff": diff})
+                except ValueError as e:
+                    self._json(400, {"ok": False, "message": str(e)})
+            elif path == "/api/compare":
+                try:
+                    base = load_config(config_path)
+                    draft, diff = settings.apply_changes(base, changes)
+                except ValueError as e:
+                    return self._json(400, {"ok": False, "message": str(e)})
+                if not diff:
+                    return self._json(400, {"ok": False, "message": "Ni sprememb za primerjavo."})
+                days = int(body.get("days") or 365)
+                days = max(30, min(days, 365))
+                if not job.start(base, draft, diff, days):
+                    return self._json(409, {"ok": False, "message": "Primerjava že teče."})
+                self._json(200, {"ok": True})
             else:
                 self._send(404, b"not found", "text/plain")
 
@@ -171,8 +281,10 @@ def main() -> None:
         return
     host = args.host or cfg["dashboard"]["host"]
     port = args.port or cfg["dashboard"]["port"]
-    srv = ThreadingHTTPServer((host, port), make_handler(db, cfg))
-    print(f"Nadzorna plošča: http://{host}:{port}  (baza {db}, Ctrl+C za izhod)")
+    cfg["dashboard"]["port"] = port
+    srv = ThreadingHTTPServer((host, port), make_handler(db, cfg, args.config))
+    print(f"Nadzorna plošča: http://{host}:{port}   nastavitve: http://{host}:{port}/nastavitve")
+    print(f"(baza {db}, Ctrl+C za izhod)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

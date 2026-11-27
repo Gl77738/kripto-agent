@@ -32,7 +32,9 @@ Opozorilo: dobička ne zagotavlja nič. To je tehnični projekt, ne naložbeni n
 | `journal.py` | SQLite dnevnik vseh poslov, signalov, okolja, klicev Clauda in napak |
 | `run_paper.py` | 7-dnevni test v živo |
 | `report.py` | poročilo `report.md` in `trades.csv` |
-| `backtest.py` | backtest zadnjih 90 dni brez Clauda |
+| `backtest.py` | backtest zadnjih 365 dni brez Clauda, po četrtletjih |
+| `compare.py` | dva agenta na isti zgodovini (trenutne proti spremenjenim nastavitvam) |
+| `settings.py`, `static/settings.html` | stran z nastavitvami: meje, zapis v `config.yaml`, zgodovina |
 | `dashboard.py`, `static/dashboard.html` | okno za spremljanje rezultatov v brskalniku |
 | `tests/` | enotni testi (pytest) |
 
@@ -47,15 +49,32 @@ cp .env.example .env      # vpiši ANTHROPIC_API_KEY
 
 API ključ borze ni potreben, ker agent bere samo javne cene. Teste poženeš s `pytest`.
 
-## Backtest
+## Validacija nastavitev: 1 leto in dva agenta
+
+Nastavitve preverjaš na zadnjem letu zgodovine, ne s 7-dnevnim testom (7 dni da 0–5 poslov).
 
 ```bash
 python backtest.py
 ```
 
-Zgodovinske 15m sveče prenese z Bitstampa (`history_exchange`), ker Kraken vrne samo zadnjih 720 sveč.
-Uporablja iste funkcije kot simulacija, brez Clauda, s provizijami in zdrsom. Izpiše metrike in primerjavo
-s »kupi in drži« ter zapiše `backtest_report.md`, `backtest_trades.csv` in `backtest.db`.
+Backtest zadnjih 365 dni (15m sveče z Bitstampa, ker Kraken vrne samo zadnjih 720 sveč). Uporablja iste funkcije
+kot simulacija, brez Clauda, s provizijami in zdrsom. Izpiše metrike, primerjavo s »kupi in drži« in rezultat
+**po četrtletjih** ter zapiše `backtest_report.md`, `backtest_trades.csv` in `backtest.db`.
+
+```bash
+python compare.py --set risk.fee_per_side=0.0016
+```
+
+Dva agenta na isti zgodovini: A = trenutni `config.yaml`, B = ena spremenjena nastavitev. Tečeta vzporedno,
+izpis pokaže oba drug ob drugem, skupaj in po četrtletjih. Isto naredi gumb »Preizkusi na zgodovini« na strani
+z nastavitvami. Pravila:
+
+1. Hkrati spremeni samo eno nastavitev.
+2. Sprememba je dobra samo, če B izboljša večino četrtletij, ne le skupnega rezultata.
+3. Ne optimiziraj več kot 3–4 nastavitev, sicer se prilagodiš šumu.
+4. Šele nato 7-dnevni test v živo, z vzporednima procesoma B (brez Clauda) in C (s Claudom).
+
+Za spremembo samo pri enem zagonu backtesta: `python backtest.py --set strategy.target_atr=3.5`.
 
 ## 7-dnevni test v tmux
 
@@ -90,6 +109,22 @@ ssh -L 8050:127.0.0.1:8050 uporabnik@streznik
 ```
 
 nato v brskalniku odpri http://localhost:8050.
+
+### Nastavitve
+
+Na http://127.0.0.1:8050/nastavitve (gumb »Nastavitve« na nadzorni plošči) vidiš ključne nastavitve agenta
+z opisom, dovoljenim obsegom in privzeto vrednostjo ter jih spreminjaš:
+
+- vsaka vrednost ima trde meje (npr. tveganje na posel največ 2 %, pozicija največ 100 % kapitala, brez vzvoda);
+- sprememba, ki poveča tveganje, je označena z opozorilom, shranjevanje zahteva potrditev;
+- desno se sproti izračuna, kaj osnutek pomeni: stroški posla, najmanjši ATR za vstop, prag rentabilnosti,
+  velikost pozicije, izguba ob stopu, dobiček ob cilju in cena klica Clauda;
+- »Preizkusi na zgodovini (1 leto)« požene primerjavo dveh agentov (shranjeno proti osnutku), ne da bi kaj shranil;
+- shranjene spremembe gredo v `config.yaml` (prejšnja različica v `config.yaml.bak`, zgodovina v
+  `config_changes.jsonl`); agent, ki teče, jih začne uporabljati v eni minuti, sprememba se zapiše v njegovo bazo;
+- »Privzete vrednosti« naloži vrednosti iz `config.defaults.yaml`.
+
+Spreminjanje med 7-dnevnim testom pomeša rezultate. Če nastavitev spremeniš, začni nov test (nov `db_path`).
 
 ### Brez Pythona na svojem računalniku
 

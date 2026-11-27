@@ -41,7 +41,7 @@ class Agent:
         self.cfg = cfg
         self.j = journal
         self.ex = PaperExecutor(journal, cfg)
-        self.llm = llm if cfg["llm"].get("enabled") else None
+        self.llm = llm  # used only while cfg["llm"]["enabled"] is true (can change at runtime)
         self.stop_path = Path(stop_file) if stop_file else None
         self.marks: dict[str, float] = {}
         self.halted = False
@@ -184,7 +184,10 @@ class Agent:
         # 5) Claude filter (only when a valid signal exists)
         decision = None
         mult = 1.0
-        if self.llm is not None:
+        if self.cfg["llm"].get("enabled") and self.llm is None:
+            self.j.log_signal(now, sig, "blokiran", "Claude je vklopljen, a ni na voljo (manjka API ključ)")
+            return out
+        if self.cfg["llm"].get("enabled"):
             calls_today = self.j.llm_calls_since(iso(utc_midnight(now)))
             if calls_today >= self.cfg["risk"]["max_llm_calls_per_day"]:
                 self.j.log_signal(now, sig, "blokiran", "dosežen dnevni limit klicev Clauda")

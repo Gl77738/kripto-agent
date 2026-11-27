@@ -105,6 +105,7 @@ footer { color: var(--text-tertiary); font-size: 12px; margin-top: 20px; }
       <div class="sub" id="progress-label">Napredek testa</div>
       <div class="progress" aria-hidden="true"><div id="progress-bar" style="width:0%"></div></div>
     </div>
+    <a class="btn" href="/nastavitve" id="settings-link" style="text-decoration:none">Nastavitve</a>
     <button class="btn" id="theme" title="Preklopi temo">Tema</button>
   </header>
 
@@ -431,6 +432,7 @@ function render() {
       : `Baza: ${S.db} · osveženo ${dt(S.now)} · samodejno vsakih ${REFRESH_S} s · samo branje, okno ne more trgovati`;
 }
 
+if (window.__STATE__) document.getElementById("settings-link").style.display = "none";
 async function load() {
   if (window.__STATE__) { STATE = window.__STATE__; render(); return; }  // exported snapshot, no server
   try {

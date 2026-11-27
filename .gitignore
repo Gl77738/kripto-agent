@@ -15,3 +15,5 @@ __pycache__/
 .venv/
 stanje.html
 *.tmp
+config.yaml.bak
+config_changes.jsonl

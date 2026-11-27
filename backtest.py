@@ -1,4 +1,4 @@
-"""Backtest of the rules WITHOUT Claude on the last 90 days of 15m candles.
+"""Backtest of the rules WITHOUT Claude on the last 365 days of 15m candles.
 
 Uses the SAME functions as the live loop (features, environment, strategy,
 risk, agent, paper executor). Decisions at a 15m close use only closed
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import multiprocessing as mp
 import sqlite3
 import time
 from pathlib import Path
@@ -45,7 +46,7 @@ def resample(df15: pd.DataFrame, rule: str) -> pd.DataFrame:
     return df15.resample(rule, label="left", closed="left", origin="epoch").agg(agg).dropna()
 
 
-def run(cfg: dict, days: int = 90, warmup_days: int = 40, refresh: bool = False,
+def run(cfg: dict, days: int = 365, warmup_days: int = 40, refresh: bool = False,
         db_out: str | None = "backtest.db", verbose: bool = True) -> dict:
     cfg = copy.deepcopy(cfg)
     cfg["llm"]["enabled"] = False
@@ -106,6 +107,7 @@ def run(cfg: dict, days: int = 90, warmup_days: int = 40, refresh: bool = False,
     agent.snapshot_equity(index[-1].to_pydatetime() + tf15)
     j.set("finished", iso(index[-1].to_pydatetime()))
     m = compute_metrics(j, last_close, last_close)
+    m["periods"] = period_breakdown(j, {s: d[0]["close"] for s, d in data.items()})
 
     if db_out:
         Path(db_out).unlink(missing_ok=True)
@@ -114,6 +116,82 @@ def run(cfg: dict, days: int = 90, warmup_days: int = 40, refresh: bool = False,
         dst.close()
     m["journal"] = j
     return m
+
+
+def period_breakdown(j: Journal, closes: dict[str, pd.Series], freq: str = "QS") -> list[dict]:
+    """Return per quarter: agent return, trades, win rate, and buy & hold per symbol."""
+    eq = pd.DataFrame([dict(r) for r in j.db.execute("SELECT time, equity FROM sim_equity ORDER BY time")])
+    if eq.empty:
+        return []
+    eq["time"] = pd.to_datetime(eq["time"], utc=True)
+    eq = eq.set_index("time")["equity"]
+    trades = pd.DataFrame(j.closed_trades())
+    if not trades.empty:
+        trades["exit_time"] = pd.to_datetime(trades["exit_time"], utc=True)
+    out = []
+    for start, grp in eq.groupby(pd.Grouper(freq=freq)):
+        if grp.empty:
+            continue
+        end = grp.index[-1]
+        prev = eq[eq.index < grp.index[0]]
+        e0 = prev.iloc[-1] if len(prev) else float(j.get("start_capital"))
+        row = {"period": f"{start.year} Q{(start.month - 1) // 3 + 1}",
+               "from": grp.index[0].date().isoformat(), "to": end.date().isoformat(),
+               "return_pct": (grp.iloc[-1] / e0 - 1) * 100, "trades": 0, "win_rate": None, "bh": {}}
+        if not trades.empty:
+            t = trades[(trades.exit_time >= grp.index[0]) & (trades.exit_time <= end)]
+            row["trades"] = len(t)
+            row["win_rate"] = float((t.pnl_eur > 0).mean() * 100) if len(t) else None
+        for sym, c in closes.items():
+            cs = c[(c.index >= grp.index[0]) & (c.index <= end)]
+            if len(cs) > 1:
+                row["bh"][sym] = (cs.iloc[-1] / cs.iloc[0] - 1) * 100
+        out.append(row)
+    return out
+
+
+def summary(m: dict) -> dict:
+    """Metrics without the in-memory journal (picklable / JSON-able)."""
+    out = {k: v for k, v in m.items() if k != "journal"}
+    if out.get("profit_factor") == float("inf"):
+        out["profit_factor"] = None
+        out["profit_factor_inf"] = True
+    return out
+
+
+def _run_one(args):
+    cfg, days = args
+    return summary(run(cfg, days=days, db_out=None, verbose=False))
+
+
+def compare(cfg_a: dict, cfg_b: dict, days: int = 365) -> tuple[dict, dict]:
+    """Run two agents (two settings) on the same history in parallel."""
+    with mp.get_context("fork").Pool(2) as pool:
+        a, b = pool.map(_run_one, [(cfg_a, days), (cfg_b, days)])
+    return a, b
+
+
+def parse_set(cfg: dict, items: list[str]) -> dict:
+    """Apply --set section.key=value overrides through the settings validator."""
+    import settings
+    changes = {}
+    for it in items or []:
+        key, _, val = it.partition("=")
+        changes[key.strip()] = val.strip()
+    new, _ = settings.apply_changes(cfg, changes)
+    return new
+
+
+def print_periods(m: dict) -> None:
+    if not m.get("periods"):
+        return
+    syms = list(m["periods"][0]["bh"].keys())
+    print("\nPo četrtletjih:")
+    print(f"{'obdobje':10s} {'agent %':>8s} {'posli':>6s} {'zmage %':>8s}  " + "  ".join(f"{s.split('/')[0]+' %':>8s}" for s in syms))
+    for p in m["periods"]:
+        wr = "–" if p["win_rate"] is None else f"{p['win_rate']:.0f}"
+        print(f"{p['period']:10s} {p['return_pct']:+8.2f} {p['trades']:6d} {wr:>8s}  "
+              + "  ".join(f"{p['bh'].get(s, float('nan')):+8.1f}" for s in syms))
 
 
 def print_metrics(m: dict) -> None:
@@ -134,12 +212,15 @@ def print_metrics(m: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Backtest pravil brez Clauda")
     ap.add_argument("--config", default="config.yaml")
-    ap.add_argument("--days", type=int, default=90)
+    ap.add_argument("--days", type=int, default=365)
     ap.add_argument("--refresh", action="store_true", help="ponovno prenesi podatke")
+    ap.add_argument("--set", action="append", metavar="KLJUČ=VREDNOST",
+                    help="spremeni nastavitev samo za ta zagon, npr. --set risk.cost_multiple=2")
     args = ap.parse_args()
-    cfg = load_config(args.config)
+    cfg = parse_set(load_config(args.config), args.set)
     m = run(cfg, days=args.days, refresh=args.refresh)
     print_metrics(m)
+    print_periods(m)
     tz = ZoneInfo(cfg.get("timezone", "Europe/Ljubljana"))
     j = m["journal"]
     Path("backtest_report.md").write_text(render_markdown(j, m, tz, f"Backtest {args.days} dni (brez Clauda)"),
