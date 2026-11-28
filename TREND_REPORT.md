@@ -24,6 +24,28 @@ Pravo trgovanje je onemogočeno. Cene so prave (Kraken), denar je navidezen.
 | ETH/EUR | 1.518,25 | ne | ne | ne | 65 % | 0 % | 0,00 EUR | v gotovini |
 | SOL/EUR | 65,47 | ne | ne | ne | 66 % | 0 % | 0,00 EUR | v gotovini |
 
+## Tedenski pregled (Claude, 2026-11-28)
+
+## Stanje
+Kapital je 100,00 € (začetnih 100 €), donos od začetka 0,0 %, v tednu 0,0 %. »Kupi in drži« bi bil v istem obdobju na −0,32 %, padca od vrha ni. Vse je v gotovini.
+
+## Kaj je agent naredil
+Poslov ni bilo. Pravilo kupi le, ko je zaprtje nad vsaj enim od povprečij SMA 50/100/200; vsi trije kovanci so pod vsemi tremi, zato je ciljni delež povsod 0 %.
+
+## Trg
+- **BTC/EUR** (54.720,6 €): ni v trendu, 13,1 % pod SMA200, volatilnost 46,7 % letno.
+- **ETH/EUR** (1.518,25 €): ni v trendu, 17,8 % pod SMA200, volatilnost 65,1 %.
+- **SOL/EUR** (65,47 €): ni v trendu, 14,9 % pod SMA200, volatilnost 66,0 %.
+
+## Na kaj paziti
+- Prvi signal bi verjetno prišel ob preboju SMA50; oddaljenosti od SMA50 in SMA100 v podatkih ni, zato bližine preklopa ni mogoče oceniti.
+- ETH in SOL imata visoko volatilnost, zato bi ob vstopu dobila manjši delež kot BTC.
+- Agent ima zaenkrat le kratko zgodovino brez poslov, zato primerjava s »kupi in drži« še ne pove veliko.
+
+## Vsi tedenski pregledi
+
+- [2026-W48](reviews/2026-W48.md)
+
 ## Zadnji posli
 
 Še ni poslov.
