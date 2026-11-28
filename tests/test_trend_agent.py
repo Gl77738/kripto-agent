@@ -113,3 +113,21 @@ def test_failed_review_never_breaks(tcfg, tmp_path):
 
     assert ta.write_review(store, tcfg, client=Broken(), now=NOW, out_dir=tmp_path) is None
     assert store.rows("SELECT error FROM reviews")[0]["error"]
+
+
+def test_save_review_written_outside_the_agent(tcfg, tmp_path, monkeypatch, capsys):
+    store = ta.Store(str(tmp_path / "trend.db"))
+    ta.daily_run(tcfg, store, FakeMarket({"AAA/EUR": wavy_up(), "BBB/EUR": wavy_up(start=10)}), now=NOW)
+    store.db.close()
+    (tmp_path / "cfg.yaml").write_text(__import__("yaml").safe_dump(tcfg, allow_unicode=True), encoding="utf-8")
+    review = tmp_path / "pregled.md"
+    review.write_text("## Stanje\nAgent je v gotovini.", encoding="utf-8")
+    base = ["trend_agent.py", "--config", str(tmp_path / "cfg.yaml"), "--state-dir", str(tmp_path)]
+    monkeypatch.setattr("sys.argv", base + ["--review-input"])
+    assert ta.main() == 0
+    assert '"kapital_eur"' in capsys.readouterr().out
+    monkeypatch.setattr("sys.argv", base + ["--save-review", str(review)])
+    assert ta.main() == 0
+    files = list((tmp_path / "reviews").glob("*.md"))
+    assert len(files) == 1 and "v gotovini" in files[0].read_text(encoding="utf-8")
+    assert "Agent je v gotovini" in (tmp_path / "TREND_REPORT.md").read_text(encoding="utf-8")

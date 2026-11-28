@@ -11,6 +11,8 @@ places or changes trades. TREND_REPORT.md shows the current state (readable on G
 
     python trend_agent.py                 # one daily run (safe to repeat: skips a day already done)
     python trend_agent.py --report-only   # rebuild report + dashboard from the database
+    python trend_agent.py --review-input  # data + instructions for a weekly review written in Claude Code
+    python trend_agent.py --save-review pregled.md   # store that review (no API key needed)
 Real trading is not implemented.
 """
 from __future__ import annotations
@@ -263,6 +265,15 @@ def write_review(store: Store, cfg: dict, client=None, now: datetime | None = No
         err = None
     except Exception as e:  # noqa: BLE001 - a failed review never affects trading
         text, err = None, f"{type(e).__name__}: {str(e)[:300]}"
+    price_in, price_out = llm["price_input_per_mtok"], llm["price_output_per_mtok"]
+    return store_review(store, data, text, now, out_dir, model=llm["model"], error=err, input_tokens=in_tok,
+                        output_tokens=out_tok, cost_usd=in_tok / 1e6 * price_in + out_tok / 1e6 * price_out)
+
+
+def store_review(store: Store, data: dict, text: str | None, now: datetime, out_dir: Path | None,
+                 model: str, error: str | None = None, input_tokens: int = 0, output_tokens: int = 0,
+                 cost_usd: float = 0.0) -> str | None:
+    """Save a review in the database and as reviews/<year>-W<week>.md (readable on a phone)."""
     if text and out_dir is not None:
         y, w, _ = now.isocalendar()
         rdir = out_dir / "reviews"
@@ -270,9 +281,8 @@ def write_review(store: Store, cfg: dict, client=None, now: datetime | None = No
         head = (f"# Tedenski pregled {y}-W{w:02d}\n\n{now:%d. %m. %Y} · kapital {num(data['kapital_eur'])} EUR · "
                 f"donos {num(data['donos_od_zacetka_pct'])} % · kupi in drži {num(data['kupi_in_drzi_pct'])} %\n\n")
         (rdir / f"{y}-W{w:02d}.md").write_text(head + text + "\n", encoding="utf-8")
-    price_in, price_out = llm["price_input_per_mtok"], llm["price_output_per_mtok"]
-    store.insert("reviews", time=iso(now), model=llm["model"], text=text, input_tokens=in_tok,
-                 output_tokens=out_tok, cost_usd=in_tok / 1e6 * price_in + out_tok / 1e6 * price_out, error=err)
+    store.insert("reviews", time=iso(now), model=model, text=text, input_tokens=input_tokens,
+                 output_tokens=output_tokens, cost_usd=cost_usd, error=error)
     return text
 
 
@@ -408,7 +418,12 @@ def main() -> int:
     ap.add_argument("--state-dir", default="trend_state", help="mapa za trend.db, poročilo in preglede")
     ap.add_argument("--force", action="store_true", help="ponovi današnji zagon")
     ap.add_argument("--report-only", action="store_true")
-    ap.add_argument("--review", action="store_true", help="napiši Claudov pregled zdaj")
+    ap.add_argument("--review", action="store_true", help="napiši Claudov pregled zdaj (prek API-ja)")
+    ap.add_argument("--review-input", action="store_true",
+                    help="izpiši podatke za tedenski pregled (JSON) in navodila; nič ne spremeni")
+    ap.add_argument("--save-review", metavar="DATOTEKA",
+                    help="shrani pregled iz datoteke (Markdown), napisan zunaj agenta, npr. v Claude Code")
+    ap.add_argument("--review-model", default="Claude Code (naročnina)")
     args = ap.parse_args()
 
     try:
@@ -420,6 +435,21 @@ def main() -> int:
     out = Path(args.state_dir)
     out.mkdir(parents=True, exist_ok=True)
     store = Store(str(out / cfg["trend"]["db_file"]))
+
+    if args.review_input:                         # for a review written in Claude Code (subscription)
+        prompt = (Path(__file__).parent / "prompts" / "weekly_review.txt").read_text(encoding="utf-8")
+        print("=== NAVODILA ===\n" + prompt + "\n=== PODATKI (JSON) ===")
+        print(json.dumps(review_input(store, cfg), ensure_ascii=False, indent=1, default=str))
+        return 0
+    if args.save_review:
+        text = Path(args.save_review).read_text(encoding="utf-8").strip()
+        if not text:
+            print("Datoteka s pregledom je prazna.")
+            return 1
+        store_review(store, review_input(store, cfg), text, utc_now(), out, model=args.review_model)
+        st = write_reports(store, cfg, out)
+        print(f"Pregled shranjen v {out / 'reviews'}; poročilo osveženo ({st['last_day']}).")
+        return 0
 
     if not args.report_only:
         try:

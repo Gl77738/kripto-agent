@@ -122,8 +122,10 @@ Datoteka `.github/workflows/trend-agent.yml` požene agenta vsak dan ob 00:17 UT
 repozitorije brezplačno do 2.000 minut na mesec, en zagon traja 1–2 minuti). Stanje se shrani v vejo
 `trend-state`.
 
-1. Za Claudove preglede dodaj skrivnost: **Settings → Secrets and variables → Actions → New repository secret**,
-   ime `ANTHROPIC_API_KEY`. Brez nje agent trguje, pregledov pa ne piše.
+1. Tedenske preglede piše načrtovano opravilo v Claude Code (v okviru naročnine na Claude, brez API ključa):
+   vsak ponedeljek prebere stanje z `python trend_agent.py --state-dir state --review-input`, napiše pregled
+   in ga shrani s `--save-review`. Namesto tega lahko dodaš skrivnost `ANTHROPIC_API_KEY`
+   (Settings → Secrets and variables → Actions); takrat pregled napiše agent sam prek API-ja.
 2. Prvi zagon takoj: **Actions → Trend agent B6 → Run workflow** (možnost »Napiši Claudov pregled zdaj«).
 3. **Na telefonu** (aplikacija GitHub ali brskalnik): odpri repozitorij, preklopi na vejo `trend-state`.
    `README.md` je trenutno stanje, mapa `reviews/` so tedenski pregledi.
