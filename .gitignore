@@ -18,3 +18,5 @@ stanje.html
 config.yaml.bak
 config_changes.jsonl
 trend_results.json
+trend_state/
+state/

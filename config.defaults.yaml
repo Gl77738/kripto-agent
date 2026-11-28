@@ -65,3 +65,24 @@ dashboard:
   port: 8050
   refresh_s: 30
   snapshot: stanje.html     # agent vsakih 15 min osveži samostojno datoteko (odpre se brez Pythona)
+
+# ---------------------------------------------------------------------------
+# Trend agent B6 (trend_agent.py): ena odločitev na dan, simulacija na pravih cenah.
+trend:
+  symbols: [BTC/EUR, ETH/EUR, SOL/EUR]
+  start_capital: 100
+  max_position_pct: 0.2       # en posel/pozicija največ 1/5 kapitala
+  lookbacks: [50, 100, 200]   # signal = delež povprečij, nad katerimi je zaprtje
+  vol_target: 0.40            # velikost po volatilnosti (letno), nikoli vzvod
+  vol_lookback: 30
+  rebalance_band: 0.25        # velikost se popravi šele ob spremembi >25 %
+  fee_per_side: 0.0026
+  slippage: 0.0005
+  db_file: trend.db
+  review:
+    enabled: true             # tedenski pregled (ponedeljek), potrebuje ANTHROPIC_API_KEY
+    model: claude-opus-5-5
+    effort: low
+    max_tokens: 3000
+    price_input_per_mtok: 4.0
+    price_output_per_mtok: 20.0

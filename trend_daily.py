@@ -45,6 +45,7 @@ class Params:
     slippage: float = 0.0005
     borrow_cost_per_day: float = 0.0006  # per day, on borrowed EUR (leveraged long) and on short size
     leverage: float = 1.0              # position = signal x leverage x (equity / k)
+    max_position_pct: float | None = None  # cap one position at this share of equity (0.2 = 1/5)
     maint_ratio: float = 0.40          # liquidation when equity < maint_ratio x (position value / leverage)
     liq_fee: float = 0.02              # charged on position value at liquidation
     lookbacks: tuple = ()              # ensemble: average of the signals of several SMA lengths
@@ -112,6 +113,9 @@ def simulate(data: dict[str, pd.DataFrame], p: Params, start: pd.Timestamp | Non
                 else:
                     t = targets.at[idx[i - 1], s] if i > 0 else 0.0
                     tgt_val = t * p.leverage * E / k
+                    if p.max_position_pct is not None:
+                        cap = p.max_position_pct * E * p.leverage
+                        tgt_val = max(-cap, min(cap, tgt_val))
                 cur_val = q[s] * o[s]
                 flip = np.sign(tgt_val) != np.sign(cur_val)
                 drift = abs(tgt_val - cur_val) > p.rebalance_band * max(abs(cur_val), 1e-12)

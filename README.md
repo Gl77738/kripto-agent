@@ -33,6 +33,8 @@ Opozorilo: dobička ne zagotavlja nič. To je tehnični projekt, ne naložbeni n
 | `run_paper.py` | 7-dnevni test v živo |
 | `report.py` | poročilo `report.md` in `trades.csv` |
 | `backtest.py` | backtest zadnjih 365 dni brez Clauda, po četrtletjih |
+| `trend_agent.py`, `static/trend_dashboard.html` | trend agent B6: dnevni zagon, poročilo, tedenski pregledi Clauda |
+| `.github/workflows/trend-agent.yml` | samodejni dnevni zagon B6 na GitHubu |
 | `trend_daily.py` | sledenje trendu na dnevnih svečah (dolgo/gotovina ali dolgo/kratko) proti kupi in drži |
 | `compare.py` | dva agenta na isti zgodovini (trenutne proti spremenjenim nastavitvam) |
 | `settings.py`, `static/settings.html` | stran z nastavitvami: meje, zapis v `config.yaml`, zgodovina |
@@ -98,6 +100,35 @@ Vzvod se simulira na ravni računa: če najslabše dnevne cene potisnejo kapital
 se vse pozicije likvidirajo s provizijo 2 %. Strošek izposoje (privzeto 0,06 % na dan) je predpostavka;
 preveri dejanske pogoje na borzi.
 Dnevne sveče z Bitstampa: BTC od 2016, ETH od 2017, SOL od 2022.
+
+## Trend agent B6 (`trend_agent.py`): en zagon na dan
+
+Aktivni agent za sledenje trendu: vsak dan po dnevnem zaprtju (00:00 UTC) za BTC, ETH in SOL izračuna,
+nad koliko od povprečij SMA 50/100/200 je cena, prilagodi velikost volatilnosti in ob spremembi kupi ali proda
+(simulacija na pravih cenah Krakna). Začetni kapital 100 €, ena pozicija največ 1/5 kapitala (20 €).
+Claude enkrat na teden (ponedeljek) napiše kratek pregled; poslov ne odpira in pravil ne spreminja.
+
+```bash
+python trend_agent.py
+```
+
+Zapiše `trend_state/TREND_REPORT.md` (trenutno stanje), `trend_state/trend_dashboard.html` (nadzorna plošča),
+`trend_state/reviews/<leto>-W<teden>.md` (tedenski pregledi) in `trend_state/trend.db`. Ponovni zagon istega
+dne ne naredi ničesar.
+
+### Brez strežnika: GitHub Actions
+
+Datoteka `.github/workflows/trend-agent.yml` požene agenta vsak dan ob 00:17 UTC na GitHubu (za zasebne
+repozitorije brezplačno do 2.000 minut na mesec, en zagon traja 1–2 minuti). Stanje se shrani v vejo
+`trend-state`.
+
+1. Za Claudove preglede dodaj skrivnost: **Settings → Secrets and variables → Actions → New repository secret**,
+   ime `ANTHROPIC_API_KEY`. Brez nje agent trguje, pregledov pa ne piše.
+2. Prvi zagon takoj: **Actions → Trend agent B6 → Run workflow** (možnost »Napiši Claudov pregled zdaj«).
+3. **Na telefonu** (aplikacija GitHub ali brskalnik): odpri repozitorij, preklopi na vejo `trend-state`.
+   `README.md` je trenutno stanje, mapa `reviews/` so tedenski pregledi.
+   Nadzorno ploščo `trend_dashboard.html` prenesi in odpri v brskalniku.
+4. Če zagon ne uspe, GitHub pošlje e-pošto.
 
 ## 7-dnevni test v tmux
 
