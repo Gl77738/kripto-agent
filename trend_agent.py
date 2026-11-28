@@ -229,6 +229,8 @@ def review_input(store: Store, cfg: dict) -> dict:
             "simbol": d["symbol"], "zaprtje": round(d["close"], 4),
             "nad_sma50": d["close"] > d["sma50"], "nad_sma100": d["close"] > d["sma100"],
             "nad_sma200": d["close"] > d["sma200"],
+            "oddaljenost_od_sma50_pct": round((d["close"] / d["sma50"] - 1) * 100, 1),
+            "oddaljenost_od_sma100_pct": round((d["close"] / d["sma100"] - 1) * 100, 1),
             "oddaljenost_od_sma200_pct": round((d["close"] / d["sma200"] - 1) * 100, 1),
             "volatilnost_letna_pct": round(d["vol"] * 100, 1),
             "ciljni_delez_kapitala_pct": round(d["target"] * 100 / len(dec)),
