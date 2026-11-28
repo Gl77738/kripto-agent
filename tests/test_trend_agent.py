@@ -99,7 +99,7 @@ def test_reports_and_weekly_review_file(tcfg, tmp_path):
     assert (tmp_path / "reviews" / "2026-W48.md").exists()
     st = ta.write_reports(store, tcfg, tmp_path)
     report = (tmp_path / "TREND_REPORT.md").read_text(encoding="utf-8")
-    assert "Tedenski pregled" in report and "reviews/2026-W48.md" in report
+    assert "tedenski pregled (Claude" in report and "reviews/2026-W48.md" in report
     assert "window.__STATE__" in (tmp_path / "trend_dashboard.html").read_text(encoding="utf-8")
     assert st["metrics"]["review_cost_usd"] > 0
 
@@ -131,3 +131,28 @@ def test_save_review_written_outside_the_agent(tcfg, tmp_path, monkeypatch, caps
     files = list((tmp_path / "reviews").glob("*.md"))
     assert len(files) == 1 and "v gotovini" in files[0].read_text(encoding="utf-8")
     assert "Agent je v gotovini" in (tmp_path / "TREND_REPORT.md").read_text(encoding="utf-8")
+
+
+def test_dashboard_sections(tcfg, tmp_path):
+    store = ta.Store(str(tmp_path / "t.db"))
+    ta.daily_run(tcfg, store, FakeMarket({"AAA/EUR": wavy_up(), "BBB/EUR": wavy_up(start=10)}), now=NOW)
+    (tmp_path / "optimization.json").write_text(__import__("json").dumps({
+        "generated": NOW.isoformat(), "tested": 48, "histories": {"D1": "x", "D2": "y"},
+        "current": {"name": "A", "score": 0.9, "D1": {"cagr_pct": 17, "max_dd_pct": -29, "win_years_pct": 82}},
+        "best": {"name": "A", "score": 0.9, "D1": {"cagr_pct": 17, "max_dd_pct": -29, "win_years_pct": 82}},
+        "proposal": None, "decision": "trenutne nastavitve ostanejo"}), encoding="utf-8")
+    ta.write_reports(store, tcfg, tmp_path)
+    r = (tmp_path / "README.md").read_text(encoding="utf-8")
+    for part in ("## Zagoni", "Naslednji zagon", "Zaženi agenta", "Začetna vrednost", "## Vsi posli",
+                 "## Parametri trgovanja", "Trgovalni račun ni povezan", "## Izboljševanje parametrov",
+                 "trenutne nastavitve ostanejo"):
+        assert part in r, part
+    assert "spremembe parametrov" in r.lower()        # first run records the starting parameters
+
+
+def test_next_runs():
+    s = ta.schedule({"trend": {"github_repo": "o/r"}}, now=datetime(2026, 11, 28, 16, 0, tzinfo=timezone.utc))
+    assert s["next_run"].startswith("2026-11-29T00:17")
+    assert s["next_review"].startswith("2026-11-30T06:40")       # Monday 07:40 in Ljubljana (CET)
+    assert s["next_optimization"].startswith("2026-11-29T02:23")  # Sunday
+    assert s["run_url"] == "https://github.com/o/r/actions/workflows/trend-agent.yml"

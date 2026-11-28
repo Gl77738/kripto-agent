@@ -79,6 +79,7 @@ trend:
   fee_per_side: 0.0026
   slippage: 0.0005
   db_file: trend.db
+  github_repo: Gl77738/kripto-agent   # za povezave na nadzorni plošči (ročni zagon, predlogi)
   review:
     enabled: true             # tedenski pregled (ponedeljek), potrebuje ANTHROPIC_API_KEY
     model: claude-opus-5-5

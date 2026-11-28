@@ -1,0 +1,94 @@
+# Tedenski preizkus parametrov trend agenta B6 (nedelja 02:23 UTC).
+# Rezultat gre v vejo trend-state (optimization.json + nadzorna plošča).
+# Ob jasni in robustni izboljšavi odpre pull request s spremembo config.yaml;
+# sprememba velja šele, ko ga potrdiš (Merge). Za samodejno odpiranje zahtevkov vklopi:
+# Settings -> Actions -> General -> Workflow permissions ->
+# "Allow GitHub Actions to create and approve pull requests".
+name: Trend agent B6 - preizkus parametrov
+
+on:
+  schedule:
+    - cron: "23 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: trend-agent
+  cancel-in-progress: false
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Odpri stanje (veja trend-state)
+        run: |
+          git fetch --depth 1 origin trend-state:trend-state
+          git worktree add state trend-state
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Preizkus parametrov
+        run: python optimize.py --out state/optimization.json --refresh
+
+      - name: Osveži nadzorno ploščo in shrani
+        run: |
+          python trend_agent.py --state-dir state --report-only
+          cd state
+          git config user.name "trend-agent"
+          git config user.email "trend-agent@users.noreply.github.com"
+          git add -f -A
+          git commit -q -m "Preizkus parametrov $(date -u +%F)" || echo "Ni sprememb."
+          git push origin trend-state
+
+      - name: Predlog spremembe (pull request)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! python -c "import json,sys; sys.exit(0 if json.load(open('state/optimization.json')).get('proposal') else 1)"; then
+            echo "Trenutne nastavitve ostanejo." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ -n "$(gh pr list --state open --label parametri --json number --jq '.[].number')" ]; then
+            echo "Predlog že čaka na potrditev." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="parametri/$(date -u +%F)"
+          git checkout -b "$branch"
+          python optimize.py --apply state/optimization.json --config config.yaml
+          python optimize.py --apply state/optimization.json --config config.defaults.yaml || true
+          git config user.name "trend-agent"
+          git config user.email "trend-agent@users.noreply.github.com"
+          git commit -q -am "Predlog parametrov B6 $(date -u +%F)"
+          git push origin "$branch"
+          body=$(python - <<'PY'
+          import json
+          o = json.load(open("state/optimization.json"))
+          c, b = o["current"], o["best"]
+          rows = [("Nastavitev", c["name"], b["name"]), ("Sharpe (slabši od obeh obdobij)", f"{c['score']:.2f}", f"{b['score']:.2f}")]
+          for n in ("D1", "D2"):
+              rows += [(f"{n} letni donos", f"{c[n]['cagr_pct']:.1f} %", f"{b[n]['cagr_pct']:.1f} %"),
+                       (f"{n} največji padec", f"{c[n]['max_dd_pct']:.1f} %", f"{b[n]['max_dd_pct']:.1f} %"),
+                       (f"{n} leta v plusu", f"{c[n]['win_years_pct']:.0f} %", f"{b[n]['win_years_pct']:.0f} %")]
+          print("Tedenski preizkus je našel nastavitev, ki je na obeh zgodovinah robustno boljša.\n")
+          print("| | Trenutno | Predlog |\n|---|---|---|")
+          for r in rows:
+              print(f"| {r[0]} | {r[1]} | {r[2]} |")
+          print("\n" + "; ".join(f"{k}: {v}" for k, v in o["histories"].items()))
+          print("\n**Merge** = sprememba velja od naslednjega dnevnega zagona. **Close** = ostane, kot je.")
+          PY
+          )
+          gh label create parametri --color 0E8A16 --force >/dev/null 2>&1 || true
+          gh pr create --base main --head "$branch" --label parametri \
+            --title "Predlog parametrov B6 ($(date -u +%F))" --body "$body" \
+            || echo "Zahtevka ni bilo mogoče odpreti; vklopi dovoljenje za GitHub Actions (glej vrh datoteke)." >> "$GITHUB_STEP_SUMMARY"

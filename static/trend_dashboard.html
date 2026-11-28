@@ -80,6 +80,13 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .pos { color: var(--good-text); } .neg { color: var(--bad-text); }
 .empty { color: var(--text-2); font-size: 13px; padding: 16px 0; text-align: center; }
 footer { color: var(--text-3); font-size: 12px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid2 .card { margin-bottom: 14px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+a.run { display: inline-block; background: var(--series-1); color: #fff; text-decoration: none; font-weight: 600;
+  padding: 9px 14px; border-radius: 9px; font-size: 14px; }
+a { color: var(--series-1); }
+.note { color: var(--text-2); font-size: 12.5px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -91,6 +98,10 @@ footer { color: var(--text-3); font-size: 12px; }
     <button class="btn" id="theme">Tema</button>
   </header>
   <div class="tiles" id="tiles"></div>
+  <div class="grid2">
+    <section class="card"><h2>Zagoni</h2><div class="kv" id="runs"></div><div id="run-btn" style="margin-top:12px"></div></section>
+    <section class="card"><h2>Povezava s trgovalno platformo</h2><div id="platform"></div></section>
+  </div>
   <section class="card">
     <div class="row-head"><h2>Kapital: agent proti kupi in drži</h2><div class="spacer"></div>
       <div class="legend"><span><i style="background:var(--series-1)"></i>agent B6</span><span><i style="background:var(--series-2)"></i>kupi in drži</span></div></div>
@@ -98,7 +109,9 @@ footer { color: var(--text-3); font-size: 12px; }
   </section>
   <section class="card"><h2>Kovanci danes</h2><div class="coins" id="coins"></div></section>
   <section class="card"><h2 id="review-title">Tedenski pregled</h2><div class="review" id="review"></div><div id="older"></div></section>
-  <section class="card"><h2>Posli</h2><div class="table-wrap" id="trades"></div></section>
+  <section class="card"><h2 id="trades-title">Vsi posli</h2><div class="table-wrap" id="trades"></div></section>
+  <section class="card"><h2>Parametri trgovanja</h2><div class="table-wrap" id="params"></div><div id="phist"></div></section>
+  <section class="card"><h2>Izboljševanje parametrov</h2><div id="opt"></div></section>
   <footer id="footer"></footer>
 </div>
 <script>/*__EMBED__*/</script>
@@ -134,7 +147,7 @@ function header() {
 function tiles() {
   const m = S.metrics;
   const t = [
-    ["Kapital", `${fmt(m.equity)} €`, `začetek ${fmt(m.start_capital)} €`],
+    ["Trenutna vrednost", `${fmt(m.equity)} €`, `začetna ${fmt(m.start_capital)} €`],
     ["Donos agenta", `${signed(m.return_pct)} %`, `${m.days} dni`],
     ["Kupi in drži", `${signed(m.bh_return_pct)} %`, "isti kovanci, isti dan"],
     ["Največji padec", `${fmt(m.max_drawdown_pct)} %`, "od vrha"],
@@ -226,9 +239,64 @@ function trades() {
       <td class="n">${price(t.price)} €</td><td class="n">${fmt(t.value_eur)} €</td><td>${esc(t.reason)}</td></tr>`).join("")}</tbody></table>`;
 }
 
+function runs() {
+  const sc = S.schedule || {};
+  const rows = [["Zadnji zagon", when(S.last_run)], ["Dnevna sveča", S.last_day || "–"],
+    ["Naslednji zagon", when(sc.next_run)], ["Naslednji tedenski pregled", when(sc.next_review)],
+    ["Naslednji preizkus parametrov", when(sc.next_optimization)], ["Začetek", when(S.started)]];
+  $("runs").innerHTML = rows.map(([k, v]) => `<span class="k">${k}</span><span class="v">${esc(v)}</span>`).join("");
+  $("run-btn").innerHTML = sc.run_url && sc.run_url.startsWith("https://")
+    ? `<a class="run" href="${esc(sc.run_url)}" target="_blank" rel="noopener">▶ Zaženi agenta ročno</a>
+       <div class="note">Odpre GitHub; tam klikni »Run workflow«. Če je današnji dan že obdelan, agent samo osveži poročilo.</div>` : "";
+}
+
+function platform() {
+  const p = S.platform || {};
+  $("platform").innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <span class="chip warn"><span class="dot"></span>${esc(p.mode || "simulacija")}</span>
+      <span class="chip good"><span class="dot"></span>Cene: ${esc(p.exchange || "")} (javne)</span>
+      <span class="chip bad"><span class="dot"></span>Trgovalni račun: ni povezan</span></div>
+    <div class="sub">${esc(p.text || "")}</div>`;
+}
+
+function fmtParam(v) {
+  if (Array.isArray(v)) return v.join(", ");
+  if (typeof v === "number" && v < 1) return fmt(v * 100, v < 0.01 ? 2 : 0) + " %";
+  return String(v);
+}
+
+function params() {
+  const info = S.param_info || [];
+  $("params").innerHTML = `<table><thead><tr><th>Parameter</th><th>Vrednost</th><th>Pomen</th></tr></thead><tbody>${
+    info.map((p) => `<tr><td>${esc(p.label)}</td><td><b>${esc(fmtParam(p.value))}</b></td><td>${esc(p.help)}</td></tr>`).join("")}
+    <tr><td>Model za tedenski pregled</td><td><b>${esc(S.params.review_model)}</b></td><td>Claude piše pregled, ne trguje</td></tr></tbody></table>`;
+  const h = S.param_history || [];
+  $("phist").innerHTML = h.length ? `<div class="note"><b>Spremembe:</b><br>${h.slice(0, 10).map((x) =>
+    esc(x.day) + ": " + Object.entries(x.changes).map(([k, [a, b]]) => `${esc(k)} ${a === null ? "začetek" : esc(fmtParam(a))} → ${esc(fmtParam(b))}`).join("; ")).join("<br>")}</div>` : "";
+}
+
+function optimization() {
+  const o = S.optimization;
+  if (!o) { $("opt").innerHTML = `<div class="empty">Prvi preizkus parametrov se izvede v nedeljo.</div>`; return; }
+  const c = o.current, b = o.best, wf = o.walk_forward;
+  const row = (k, a, z) => `<tr><td>${k}</td><td class="n">${a}</td><td class="n">${z}</td></tr>`;
+  $("opt").innerHTML = `<div class="sub">Zadnji preizkus ${when(o.generated)} · ${o.tested} nastavitev</div>
+    <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th></th><th class="n">Trenutno</th><th class="n">Najboljše</th></tr></thead><tbody>
+      ${row("Nastavitev", esc(c.name), esc(b.name))}
+      ${row("Sharpe (slabši od obeh obdobij)", fmt(c.score), fmt(b.score))}
+      ${row("Letni donos od 2018", fmt(c.D1.cagr_pct, 1) + " %", fmt(b.D1.cagr_pct, 1) + " %")}
+      ${row("Največji padec od 2018", fmt(c.D1.max_dd_pct, 1) + " %", fmt(b.D1.max_dd_pct, 1) + " %")}
+      ${row("Leta v plusu od 2018", fmt(c.D1.win_years_pct, 0) + " %", fmt(b.D1.win_years_pct, 0) + " %")}
+    </tbody></table></div>
+    <p><b>Odločitev:</b> ${esc(o.decision)}.</p>
+    ${wf && wf.n_years ? `<div class="note">Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v ${wf.better_years} od ${wf.n_years} let (${signed(wf.avg_gain_pp, 1)} odstotne točke na leto). Zato se spremeni le ob jasni in robustni izboljšavi, in samo s tvojo potrditvijo.</div>` : ""}
+    ${o.proposal && S.schedule && S.schedule.pulls_url ? `<p><a href="${esc(S.schedule.pulls_url)}" target="_blank" rel="noopener">Predlog čaka na potrditev →</a></p>` : ""}`;
+}
+
 if (!S) { document.body.innerHTML = '<div class="wrap"><p>Ni podatkov. Najprej poženi python trend_agent.py.</p></div>'; }
 else {
-  header(); tiles(); chart(); coins(); reviews(); trades();
+  header(); tiles(); runs(); platform(); chart(); coins(); reviews(); trades(); params(); optimization();
+  $("trades-title").textContent = `Vsi posli (${S.trades.length})`;
   $("footer").textContent = `Posnetek ${when(S.generated)} · začetek ${when(S.started)} · cene Kraken, denar navidezen · pravo trgovanje je onemogočeno`;
   let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(chart, 150); });
 }

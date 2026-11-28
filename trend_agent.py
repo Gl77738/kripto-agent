@@ -74,6 +74,23 @@ class Store:
         return [dict(r) for r in self.db.execute(sql, a)]
 
 
+PARAM_INFO = [  # key, label, how to read it
+    ("symbols", "Kovanci", "kovanci, s katerimi agent trguje"),
+    ("start_capital", "Začetni kapital (EUR)", "navidezni vložek ob začetku"),
+    ("max_position_pct", "Največ na pozicijo", "en kovanec največ ta delež kapitala"),
+    ("lookbacks", "Drseča povprečja (dni)", "signal = delež povprečij, nad katerimi je zaprtje"),
+    ("vol_target", "Ciljna volatilnost", "manjša pozicija, ko je trg nemiren; nikoli vzvod"),
+    ("vol_lookback", "Okno volatilnosti (dni)", "iz koliko dni se meri volatilnost"),
+    ("rebalance_band", "Pas za popravek velikosti", "velikost se popravi šele ob spremembi nad tem deležem"),
+    ("fee_per_side", "Provizija na stran", "Kraken taker; v simulaciji pri vsakem nakupu in prodaji"),
+    ("slippage", "Zdrs na stran", "slabša cena izvedbe od knjige naročil"),
+]
+
+
+def param_snapshot(t: dict) -> dict:
+    return {k: t.get(k) for k, _, _ in PARAM_INFO}
+
+
 def trend_params(t: dict) -> Params:
     return Params(name="B6", lookbacks=tuple(t["lookbacks"]), vol_target=t["vol_target"],
                   vol_lookback=t["vol_lookback"], max_scale=1.0, rebalance_band=t["rebalance_band"],
@@ -190,6 +207,15 @@ def daily_run(cfg: dict, store: Store, market, now: datetime | None = None, forc
     store.set("positions", pos)
     store.set("last_day", day)
     store.set("last_run", iso(now))
+    snap = param_snapshot(t)
+    prev = store.get("params")
+    if prev != snap:
+        hist = store.get("param_history") or []
+        changes = {k: [None if prev is None else prev.get(k), v] for k, v in snap.items()
+                   if prev is None or prev.get(k) != v}
+        hist.append({"day": day, "changes": changes})
+        store.set("param_history", hist[-50:])
+        store.set("params", snap)
     store.db.execute("INSERT OR REPLACE INTO daily VALUES (?,?,?,?,?,?)",
                      (day, equity, cash, json.dumps(pos), json.dumps(mids), bh_eq))
     summary.update(equity=equity, cash=cash, bh_equity=bh_eq)
@@ -289,28 +315,74 @@ def store_review(store: Store, data: dict, text: str | None, now: datetime, out_
 
 
 # ---------------------------------------------------------------- reports
-def state_dict(store: Store, cfg: dict) -> dict:
+def _next_daily(now: datetime, hour: int, minute: int) -> datetime:
+    nxt = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return nxt if nxt > now else nxt + pd.Timedelta(days=1)
+
+
+def _next_weekly(now: datetime, weekday: int, hour: int, minute: int, tz: str = "UTC") -> datetime:
+    from zoneinfo import ZoneInfo
+    local = now.astimezone(ZoneInfo(tz))
+    nxt = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    nxt += pd.Timedelta(days=(weekday - local.weekday()) % 7)
+    if nxt <= local:
+        nxt += pd.Timedelta(days=7)
+    return nxt.astimezone(timezone.utc)
+
+
+def schedule(cfg: dict, now: datetime | None = None) -> dict:
+    """Next planned runs (GitHub may start a scheduled run some minutes late)."""
+    now = now or utc_now()
+    repo = os.getenv("GITHUB_REPOSITORY") or cfg["trend"].get("github_repo", "")
+    base = f"https://github.com/{repo}" if repo else ""
+    return {
+        "next_run": iso(_next_daily(now, 0, 17)),
+        "next_review": iso(_next_weekly(now, 0, 7, 40, "Europe/Ljubljana")),
+        "next_optimization": iso(_next_weekly(now, 6, 2, 23)),
+        "run_url": f"{base}/actions/workflows/trend-agent.yml" if base else "",
+        "optimize_url": f"{base}/actions/workflows/trend-optimize.yml" if base else "",
+        "pulls_url": f"{base}/pulls" if base else "",
+        "state_url": f"{base}/tree/trend-state" if base else "",
+    }
+
+
+def state_dict(store: Store, cfg: dict, out_dir: Path | None = None) -> dict:
     t = cfg["trend"]
     daily = store.rows("SELECT * FROM daily ORDER BY day")
     start = store.get("start_capital") or t["start_capital"]
     last = daily[-1] if daily else None
-    eqs = [d["equity"] for d in daily]
     peak, mdd = 0.0, 0.0
-    for e in eqs:
+    for e in (d["equity"] for d in daily):
         peak = max(peak, e)
         mdd = max(mdd, 1 - e / peak if peak else 0)
-    trades = store.rows("SELECT * FROM trades ORDER BY id DESC LIMIT 300")
     decisions = store.rows("SELECT * FROM decisions WHERE day=? ORDER BY symbol", last["day"]) if last else []
     positions = json.loads(last["positions"]) if last else {}
     prices = json.loads(last["prices"]) if last else {}
-    reviews = store.rows("SELECT * FROM reviews ORDER BY id DESC LIMIT 12")
+    opt = None
+    if out_dir is not None and (out_dir / "optimization.json").exists():
+        try:
+            opt = json.loads((out_dir / "optimization.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            opt = None
+    snap = param_snapshot(t)
     return {
         "ok": True, "agent": "B6", "generated": iso(utc_now()), "started": store.get("started"),
         "last_run": store.get("last_run"), "last_day": store.get("last_day"),
         "symbols": t["symbols"],
-        "params": {"lookbacks": t["lookbacks"], "vol_target": t["vol_target"], "fee_per_side": t["fee_per_side"],
-                   "max_position_pct": t.get("max_position_pct"),
-                   "rebalance_band": t["rebalance_band"], "review_model": t["review"]["model"]},
+        "schedule": schedule(cfg),
+        "platform": {
+            "mode": "simulacija",
+            "exchange": cfg.get("exchange", "kraken"),
+            "market_data": "javne cene (branje, brez ključa)",
+            "account_connected": False,
+            "real_trading": False,
+            "text": f"{cfg.get('exchange', 'kraken').capitalize()}: samo javne cene. Trgovalni račun ni povezan, "
+                    "pravo trgovanje je v kodi onemogočeno.",
+        },
+        "params": {**snap, "review_model": t["review"]["model"]},
+        "param_info": [{"key": k, "label": lbl, "help": h, "value": snap[k]} for k, lbl, h in PARAM_INFO],
+        "param_history": list(reversed(store.get("param_history") or [])),
+        "optimization": opt,
         "metrics": {
             "start_capital": start,
             "equity": last["equity"] if last else start,
@@ -330,8 +402,8 @@ def state_dict(store: Store, cfg: dict) -> dict:
             "action": d["action"], "qty": positions.get(d["symbol"], 0.0),
             "value": positions.get(d["symbol"], 0.0) * prices.get(d["symbol"], d["close"]),
         } for d in decisions],
-        "trades": trades,
-        "reviews": reviews,
+        "trades": store.rows("SELECT * FROM trades ORDER BY id DESC"),
+        "reviews": store.rows("SELECT * FROM reviews ORDER BY id DESC LIMIT 12"),
         "errors": store.rows("SELECT * FROM errors ORDER BY id DESC LIMIT 20"),
     }
 
@@ -342,44 +414,122 @@ def num(x, d=2):
     return f"{x:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def local_time(s: str | None) -> str:
+    if not s:
+        return "–"
+    from zoneinfo import ZoneInfo
+    return datetime.fromisoformat(s).astimezone(ZoneInfo("Europe/Ljubljana")).strftime("%d. %m. %Y ob %H:%M")
+
+
+def fmt_param(v) -> str:
+    if isinstance(v, list):
+        return ", ".join(map(str, v))
+    if isinstance(v, float) and v < 1:
+        return f"{num(v * 100, 2 if v < 0.01 else 0)} %"
+    return str(v)
+
+
+def _mermaid_chart(daily: list[dict]) -> list[str]:
+    pts = daily[:: max(1, len(daily) // 60)]
+    if pts[-1] is not daily[-1]:
+        pts.append(daily[-1])
+    vals = [d["equity"] for d in pts] + [d["bh"] for d in pts]
+    lo, hi = min(vals), max(vals)
+    pad = max(1.0, (hi - lo) * 0.1)
+    labels = ", ".join(f'"{d["day"][5:]}"' for d in pts)
+    return ["```mermaid", "xychart-beta", '    title "Kapital (EUR): agent (1. črta) in kupi in drži (2. črta)"',
+            f"    x-axis [{labels}]", f"    y-axis \"EUR\" {lo - pad:.0f} --> {hi + pad:.0f}",
+            f"    line [{', '.join(f'{d['equity']:.2f}' for d in pts)}]",
+            f"    line [{', '.join(f'{d['bh']:.2f}' for d in pts)}]", "```"]
+
+
 def markdown_report(st: dict) -> str:
-    m = st["metrics"]
+    m, sc, pf = st["metrics"], st["schedule"], st["platform"]
+    run_age = None
+    if st["last_run"]:
+        run_age = (utc_now() - datetime.fromisoformat(st["last_run"])).total_seconds() / 3600
+    status = "🟢 deluje" if run_age is not None and run_age < 30 else "🔴 zagon zamuja ali še ni bil izveden"
     L = [
-        "# Trend agent B6 (simulacija)", "",
-        f"Zadnji zagon: {st['last_run'] or '–'} (UTC) · zadnja dnevna sveča: {st['last_day'] or '–'} · "
-        f"začetek: {st['started'] or '–'}", "",
-        "Pravo trgovanje je onemogočeno. Cene so prave (Kraken), denar je navidezen.", "",
-        "## Povzetek", "", "| | |", "|---|---|",
-        f"| Kapital | {num(m['equity'])} EUR (začetek {num(m['start_capital'])} EUR) |",
+        "# Trend agent B6: nadzorna plošča", "",
+        f"**Stanje:** {status} · **način:** {pf['mode']} · **platforma:** {pf['text']}", "",
+        "## Zagoni", "", "| | |", "|---|---|",
+        f"| Zadnji zagon | {local_time(st['last_run'])} (dnevna sveča {st['last_day'] or '–'}) |",
+        f"| Naslednji zagon | {local_time(sc['next_run'])} (vsak dan, GitHub lahko zamudi nekaj minut) |",
+        f"| Naslednji tedenski pregled | {local_time(sc['next_review'])} |",
+        f"| Naslednji preizkus parametrov | {local_time(sc['next_optimization'])} |",
+    ]
+    if sc["run_url"]:
+        L.append(f"| Ročni zagon | [▶ Zaženi agenta]({sc['run_url']}) → gumb *Run workflow* |")
+    L += [
+        "", "## Vrednost", "", "| | |", "|---|---|",
+        f"| Začetna vrednost | **{num(m['start_capital'])} EUR** ({local_time(st['started'])}) |",
+        f"| Trenutna vrednost | **{num(m['equity'])} EUR** |",
         f"| Donos agenta | {num(m['return_pct'])} % |",
         f"| Kupi in drži (isti kovanci, isti dan) | {num(m['bh_return_pct'])} % |",
         f"| Največji padec od vrha | {num(m['max_drawdown_pct'])} % |",
+        f"| V gotovini | {num(m['cash'])} EUR |",
         f"| Posli / provizije | {m['n_trades']} / {num(m['fees'])} EUR |",
-        f"| Gotovina | {num(m['cash'])} EUR |",
-        f"| Strošek Claudovih pregledov | {num(m['review_cost_usd'], 3)} USD |", "",
-        "## Kovanci danes", "",
-        "| Kovanec | Zaprtje | Nad SMA50 | Nad SMA100 | Nad SMA200 | Volatilnost | Cilj (delež kapitala) | Pozicija | Odločitev |",
-        "|---|---|---|---|---|---|---|---|---|",
     ]
+    if len(st["daily"]) >= 2:
+        L += [""] + _mermaid_chart(st["daily"])
+    L += ["", "## Trenutno stanje kovancev", "",
+          "| Kovanec | Zaprtje (EUR) | SMA50 | SMA100 | SMA200 | Volatilnost | Cilj | Pozicija | Odločitev |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    k = max(1, len(st["coins"]))
     for c in st["coins"]:
-        yes = lambda a, b: "da" if a > b else "ne"  # noqa: E731
-        L.append(f"| {c['symbol']} | {num(c['close'], 2)} | {yes(c['close'], c['sma50'])} | "
-                 f"{yes(c['close'], c['sma100'])} | {yes(c['close'], c['sma200'])} | {num(c['vol'] * 100, 0)} % | "
-                 f"{num(c['target'] * 100 / len(st['coins']), 0)} % | {num(c['value'])} EUR | {c['action']} |")
+        rel = lambda n: f"{'✅' if c['close'] > c[n] else '❌'} {num((c['close'] / c[n] - 1) * 100, 1)} %"  # noqa: E731
+        L.append(f"| {c['symbol']} | {num(c['close'])} | {rel('sma50')} | {rel('sma100')} | {rel('sma200')} | "
+                 f"{num(c['vol'] * 100, 0)} % | {num(c['target'] * 100 / k, 0)} % kapitala | {num(c['value'])} EUR | "
+                 f"{c['action']} |")
+    L += ["", f"## Vsi posli ({m['n_trades']})", ""]
+    if st["trades"]:
+        L += ["| Čas | Kovanec | Smer | Količina | Cena (EUR) | Vrednost | Provizija | Razlog |",
+              "|---|---|---|---|---|---|---|---|"]
+        for tr in st["trades"]:
+            L.append(f"| {local_time(tr['time'])} | {tr['symbol']} | {tr['side']} | {tr['qty']:.6g} | {num(tr['price'])} | "
+                     f"{num(tr['value_eur'])} EUR | {num(tr['fee_eur'], 3)} EUR | {tr['reason']} |")
+    else:
+        L.append("Še ni poslov. Agent kupi, ko je zaprtje kovanca nad vsaj enim od drsečih povprečij.")
     if st["reviews"] and st["reviews"][0]["text"]:
         r = st["reviews"][0]
-        L += ["", f"## Tedenski pregled (Claude, {r['time'][:10]})", "", r["text"]]
+        L += ["", f"## Zadnji tedenski pregled (Claude, {r['time'][:10]})", "", r["text"]]
     if st.get("review_files"):
-        L += ["", "## Vsi tedenski pregledi", ""] + [f"- [{f[:-3]}](reviews/{f})" for f in st["review_files"]]
-    L += ["", "## Zadnji posli", ""]
-    if st["trades"]:
-        L += ["| Čas (UTC) | Kovanec | Smer | Količina | Cena | Vrednost | Razlog |", "|---|---|---|---|---|---|---|"]
-        for tr in st["trades"][:30]:
-            L.append(f"| {tr['time'][:16].replace('T', ' ')} | {tr['symbol']} | {tr['side']} | {tr['qty']:.6g} | "
-                     f"{num(tr['price'])} | {num(tr['value_eur'])} EUR | {tr['reason']} |")
+        L += ["", "Vsi pregledi: " + " · ".join(f"[{f[:-3]}](reviews/{f})" for f in st["review_files"])]
+    L += ["", "## Parametri trgovanja", "", "| Parameter | Vrednost | Pomen |", "|---|---|---|"]
+    for p in st["param_info"]:
+        L.append(f"| {p['label']} | **{fmt_param(p['value'])}** | {p['help']} |")
+    L.append(f"| Model za tedenski pregled | {st['params']['review_model']} | Claude piše pregled, ne trguje |")
+    if st["param_history"]:
+        L += ["", "Spremembe parametrov:", ""]
+        for h in st["param_history"][:10]:
+            ch = "; ".join(f"{kk}: {fmt_param(a) if a is not None else 'začetek'} → {fmt_param(b)}"
+                           for kk, (a, b) in h["changes"].items())
+            L.append(f"- {h['day']}: {ch}")
+    L += ["", "## Izboljševanje parametrov", ""]
+    o = st.get("optimization")
+    if o:
+        cur, best = o["current"], o["best"]
+        L += [f"Zadnji preizkus: {local_time(o['generated'])}, preizkušenih {o['tested']} nastavitev na "
+              f"{'; '.join(o['histories'].values())}.", "",
+              "| | Trenutno | Najboljše |", "|---|---|---|",
+              f"| Nastavitev | {cur['name']} | {best['name']} |",
+              f"| Sharpe (slabši od obeh obdobij) | {num(cur['score'])} | {num(best['score'])} |",
+              f"| Letni donos 2018– | {num(cur['D1']['cagr_pct'], 1)} % | {num(best['D1']['cagr_pct'], 1)} % |",
+              f"| Največji padec 2018– | {num(cur['D1']['max_dd_pct'], 1)} % | {num(best['D1']['max_dd_pct'], 1)} % |",
+              f"| Leta v plusu 2018– | {num(cur['D1']['win_years_pct'], 0)} % | {num(best['D1']['win_years_pct'], 0)} % |",
+              "", f"**Odločitev:** {o['decision']}."]
+        wf = o.get("walk_forward")
+        if wf and wf.get("n_years"):
+            L.append(f"Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v "
+                     f"{wf['better_years']} od {wf['n_years']} let (povprečno {num(wf['avg_gain_pp'], 1)} odstotne točke "
+                     "na leto), zato se nastavitve spremenijo le ob jasni in robustni izboljšavi.")
+        if o.get("proposal") and sc["pulls_url"]:
+            L.append(f"Predlog čaka na tvojo potrditev: [odprti zahtevki]({sc['pulls_url']}). "
+                     "Potrdi z *Merge*, zavrni z *Close*; brez potrditve se nič ne spremeni.")
     else:
-        L.append("Še ni poslov.")
-    L += ["", "Celotna nadzorna plošča: `trend_dashboard.html` (prenesi in odpri v brskalniku).", ""]
+        L.append("Prvi preizkus parametrov se izvede v nedeljo.")
+    L += ["", "---", f"Posnetek {local_time(st['generated'])}. Celotna nadzorna plošča z grafom: "
+          "`trend_dashboard.html` (prenesi in odpri v brskalniku).", ""]
     return "\n".join(L)
 
 
@@ -390,10 +540,12 @@ def export_html(st: dict, out: Path) -> None:
 
 
 def write_reports(store: Store, cfg: dict, out_dir: Path) -> dict:
-    st = state_dict(store, cfg)
+    st = state_dict(store, cfg, out_dir)
     rdir = out_dir / "reviews"
     st["review_files"] = sorted((f.name for f in rdir.glob("*.md")), reverse=True) if rdir.exists() else []
-    (out_dir / "TREND_REPORT.md").write_text(markdown_report(st), encoding="utf-8")
+    report = markdown_report(st)
+    (out_dir / "TREND_REPORT.md").write_text(report, encoding="utf-8")
+    (out_dir / "README.md").write_text(report, encoding="utf-8")      # shown on the branch page on GitHub
     export_html(st, out_dir / "trend_dashboard.html")
     return st
 

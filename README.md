@@ -35,6 +35,7 @@ Opozorilo: dobička ne zagotavlja nič. To je tehnični projekt, ne naložbeni n
 | `backtest.py` | backtest zadnjih 365 dni brez Clauda, po četrtletjih |
 | `trend_agent.py`, `static/trend_dashboard.html` | trend agent B6: dnevni zagon, poročilo, tedenski pregledi Clauda |
 | `.github/workflows/trend-agent.yml` | samodejni dnevni zagon B6 na GitHubu |
+| `optimize.py`, `.github/workflows/trend-optimize.yml` | tedenski preizkus parametrov B6, predlog prek pull requesta |
 | `trend_daily.py` | sledenje trendu na dnevnih svečah (dolgo/gotovina ali dolgo/kratko) proti kupi in drži |
 | `compare.py` | dva agenta na isti zgodovini (trenutne proti spremenjenim nastavitvam) |
 | `settings.py`, `static/settings.html` | stran z nastavitvami: meje, zapis v `config.yaml`, zgodovina |
@@ -131,6 +132,20 @@ repozitorije brezplačno do 2.000 minut na mesec, en zagon traja 1–2 minuti). 
    `README.md` je trenutno stanje, mapa `reviews/` so tedenski pregledi.
    Nadzorno ploščo `trend_dashboard.html` prenesi in odpri v brskalniku.
 4. Če zagon ne uspe, GitHub pošlje e-pošto.
+
+**Nadzorna plošča** je `README.md` na veji `trend-state` (na telefonu se prikaže kot stran): stanje in povezava
+s platformo, zadnji in naslednji zagon z gumbom za ročni zagon, začetna in trenutna vrednost z grafom, stanje
+kovancev, vsi posli, vsi parametri z zgodovino sprememb, zadnji tedenski pregled in rezultat preizkusa parametrov.
+
+### Izboljševanje parametrov (`optimize.py`)
+
+Vsako nedeljo (`.github/workflows/trend-optimize.yml`) se na dveh zgodovinah (BTC + ETH od 2018 in vsi kovanci
+od 2023) preizkusi 48 nastavitev (drseča povprečja × ciljna volatilnost × pas za popravek). Predlog nastane le,
+če je najboljša nastavitev robustno boljša: Sharpe višji vsaj za 0,10 na obeh zgodovinah, enako ali več
+dobičkonosnih let, največji padec ne več kot 3 odstotne točke slabši in boljša je tudi večina sosednjih nastavitev.
+Takrat se odpre pull request; sprememba velja šele, ko ga potrdiš (Merge). Kovanci, stroški in pravilo največ
+1/5 kapitala na pozicijo se nikoli ne spreminjajo. Za samodejno odpiranje zahtevkov vklopi
+**Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**.
 
 ## 7-dnevni test v tmux
 
