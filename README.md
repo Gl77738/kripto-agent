@@ -1,30 +1,42 @@
-# Trend agent B6 (simulacija)
+# Trend agent B6: nadzorna plošča
 
-Zadnji zagon: 2026-11-28T00:46:09.084645+00:00 (UTC) · zadnja dnevna sveča: 2026-11-27 · začetek: 2026-11-28T00:46:09.084645+00:00
+**Stanje:** 🟢 deluje · **način:** simulacija · **platforma:** Kraken: samo javne cene. Trgovalni račun ni povezan, pravo trgovanje je v kodi onemogočeno.
 
-Pravo trgovanje je onemogočeno. Cene so prave (Kraken), denar je navidezen.
-
-## Povzetek
+## Zagoni
 
 | | |
 |---|---|
-| Kapital | 100,00 EUR (začetek 100,00 EUR) |
+| Zadnji zagon | 28. 11. 2026 ob 01:46 (dnevna sveča 2026-11-27) |
+| Naslednji zagon | 29. 11. 2026 ob 01:17 (vsak dan, GitHub lahko zamudi nekaj minut) |
+| Naslednji tedenski pregled | 30. 11. 2026 ob 07:40 |
+| Naslednji preizkus parametrov | 29. 11. 2026 ob 03:23 |
+| Ročni zagon | [▶ Zaženi agenta](https://github.com/Gl77738/kripto-agent/actions/workflows/trend-agent.yml) → gumb *Run workflow* |
+
+## Vrednost
+
+| | |
+|---|---|
+| Začetna vrednost | **100,00 EUR** (28. 11. 2026 ob 01:46) |
+| Trenutna vrednost | **100,00 EUR** |
 | Donos agenta | 0,00 % |
 | Kupi in drži (isti kovanci, isti dan) | -0,32 % |
 | Največji padec od vrha | 0,00 % |
+| V gotovini | 100,00 EUR |
 | Posli / provizije | 0 / 0,00 EUR |
-| Gotovina | 100,00 EUR |
-| Strošek Claudovih pregledov | 0,000 USD |
 
-## Kovanci danes
+## Trenutno stanje kovancev
 
-| Kovanec | Zaprtje | Nad SMA50 | Nad SMA100 | Nad SMA200 | Volatilnost | Cilj (delež kapitala) | Pozicija | Odločitev |
+| Kovanec | Zaprtje (EUR) | SMA50 | SMA100 | SMA200 | Volatilnost | Cilj | Pozicija | Odločitev |
 |---|---|---|---|---|---|---|---|---|
-| BTC/EUR | 54.720,60 | ne | ne | ne | 47 % | 0 % | 0,00 EUR | v gotovini |
-| ETH/EUR | 1.518,25 | ne | ne | ne | 65 % | 0 % | 0,00 EUR | v gotovini |
-| SOL/EUR | 65,47 | ne | ne | ne | 66 % | 0 % | 0,00 EUR | v gotovini |
+| BTC/EUR | 54.720,60 | ❌ -18,0 % | ❌ -20,0 % | ❌ -13,1 % | 47 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| ETH/EUR | 1.518,25 | ❌ -21,4 % | ❌ -26,9 % | ❌ -17,8 % | 65 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| SOL/EUR | 65,47 | ❌ -19,5 % | ❌ -25,2 % | ❌ -14,9 % | 66 % | 0 % kapitala | 0,00 EUR | v gotovini |
 
-## Tedenski pregled (Claude, 2026-11-28)
+## Vsi posli (0)
+
+Še ni poslov. Agent kupi, ko je zaprtje kovanca nad vsaj enim od drsečih povprečij.
+
+## Zadnji tedenski pregled (Claude, 2026-11-28)
 
 ## Stanje
 Kapital je 100,00 € (začetnih 100 €), donos od začetka 0,0 %, v tednu 0,0 %. »Kupi in drži« bi bil v istem obdobju na −0,32 %, padca od vrha ni. Vse je v gotovini.
@@ -42,12 +54,37 @@ Poslov ni bilo. Pravilo kupi le, ko je zaprtje nad vsaj enim od povprečij SMA 5
 - ETH in SOL imata visoko volatilnost, zato bi ob vstopu dobila manjši delež kot BTC.
 - Agent ima zaenkrat le kratko zgodovino brez poslov, zato primerjava s »kupi in drži« še ne pove veliko.
 
-## Vsi tedenski pregledi
+Vsi pregledi: [2026-W48](reviews/2026-W48.md)
 
-- [2026-W48](reviews/2026-W48.md)
+## Parametri trgovanja
 
-## Zadnji posli
+| Parameter | Vrednost | Pomen |
+|---|---|---|
+| Kovanci | **BTC/EUR, ETH/EUR, SOL/EUR** | kovanci, s katerimi agent trguje |
+| Začetni kapital (EUR) | **100** | navidezni vložek ob začetku |
+| Največ na pozicijo | **20 %** | en kovanec največ ta delež kapitala |
+| Drseča povprečja (dni) | **50, 100, 200** | signal = delež povprečij, nad katerimi je zaprtje |
+| Ciljna volatilnost | **40 %** | manjša pozicija, ko je trg nemiren; nikoli vzvod |
+| Okno volatilnosti (dni) | **30** | iz koliko dni se meri volatilnost |
+| Pas za popravek velikosti | **25 %** | velikost se popravi šele ob spremembi nad tem deležem |
+| Provizija na stran | **0,26 %** | Kraken taker; v simulaciji pri vsakem nakupu in prodaji |
+| Zdrs na stran | **0,05 %** | slabša cena izvedbe od knjige naročil |
+| Model za tedenski pregled | claude-opus-5-5 | Claude piše pregled, ne trguje |
 
-Še ni poslov.
+## Izboljševanje parametrov
 
-Celotna nadzorna plošča: `trend_dashboard.html` (prenesi in odpri v brskalniku).
+Zadnji preizkus: 28. 11. 2026 ob 17:29, preizkušenih 48 nastavitev na BTC/EUR, ETH/EUR od 2018-05-03; BTC/EUR, ETH/EUR, SOL/EUR od 2023-05-05.
+
+| | Trenutno | Najboljše |
+|---|---|---|
+| Nastavitev | SMA 50/100/200 · volatilnost 40% · pas 25% | SMA 50/100/200 · volatilnost 40% · pas 25% |
+| Sharpe (slabši od obeh obdobij) | 0,94 | 0,94 |
+| Letni donos 2018– | 17,5 % | 17,5 % |
+| Največji padec 2018– | -29,3 % | -29,3 % |
+| Leta v plusu 2018– | 82 % | 82 % |
+
+**Odločitev:** trenutne nastavitve ostanejo: Sharpe izboljšan le za +0.00 (potrebno +0.10).
+Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v 2 od 6 let (povprečno -4,4 odstotne točke na leto), zato se nastavitve spremenijo le ob jasni in robustni izboljšavi.
+
+---
+Posnetek 28. 11. 2026 ob 17:31. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
