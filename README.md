@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| Zadnji zagon | 28. 11. 2026 ob 01:46 (dnevna sveča 2026-11-27) |
-| Naslednji zagon | 29. 11. 2026 ob 01:17 (vsak dan, GitHub lahko zamudi nekaj minut) |
+| Zadnji zagon | 29. 11. 2026 ob 08:26 (dnevna sveča 2026-11-28) |
+| Naslednji zagon | 30. 11. 2026 ob 01:17 (vsak dan, GitHub lahko zamudi nekaj minut) |
 | Naslednji tedenski pregled | 30. 11. 2026 ob 07:40 |
-| Naslednji preizkus parametrov | 29. 11. 2026 ob 03:23 |
+| Naslednji preizkus parametrov | 06. 12. 2026 ob 03:23 |
 | Ročni zagon | [▶ Zaženi agenta](https://github.com/Gl77738/kripto-agent/actions/workflows/trend-agent.yml) → gumb *Run workflow* |
 
 ## Vrednost
@@ -19,18 +19,27 @@
 | Začetna vrednost | **100,00 EUR** (28. 11. 2026 ob 01:46) |
 | Trenutna vrednost | **100,00 EUR** |
 | Donos agenta | 0,00 % |
-| Kupi in drži (isti kovanci, isti dan) | -0,32 % |
+| Kupi in drži (isti kovanci, isti dan) | -1,12 % |
 | Največji padec od vrha | 0,00 % |
 | V gotovini | 100,00 EUR |
 | Posli / provizije | 0 / 0,00 EUR |
+
+```mermaid
+xychart-beta
+    title "Kapital (EUR): agent (1. črta) in kupi in drži (2. črta)"
+    x-axis ["11-27", "11-28"]
+    y-axis "EUR" 98 --> 101
+    line [100.00, 100.00]
+    line [99.68, 98.88]
+```
 
 ## Trenutno stanje kovancev
 
 | Kovanec | Zaprtje (EUR) | SMA50 | SMA100 | SMA200 | Volatilnost | Cilj | Pozicija | Odločitev |
 |---|---|---|---|---|---|---|---|---|
-| BTC/EUR | 54.720,60 | ❌ -18,0 % | ❌ -20,0 % | ❌ -13,1 % | 47 % | 0 % kapitala | 0,00 EUR | v gotovini |
-| ETH/EUR | 1.518,25 | ❌ -21,4 % | ❌ -26,9 % | ❌ -17,8 % | 65 % | 0 % kapitala | 0,00 EUR | v gotovini |
-| SOL/EUR | 65,47 | ❌ -19,5 % | ❌ -25,2 % | ❌ -14,9 % | 66 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| BTC/EUR | 54.271,10 | ❌ -18,2 % | ❌ -20,6 % | ❌ -13,7 % | 45 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| ETH/EUR | 1.505,23 | ❌ -21,5 % | ❌ -27,3 % | ❌ -18,4 % | 64 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| SOL/EUR | 64,48 | ❌ -20,0 % | ❌ -26,3 % | ❌ -16,1 % | 62 % | 0 % kapitala | 0,00 EUR | v gotovini |
 
 ## Vsi posli (0)
 
@@ -71,6 +80,10 @@ Vsi pregledi: [2026-W48](reviews/2026-W48.md)
 | Zdrs na stran | **0,05 %** | slabša cena izvedbe od knjige naročil |
 | Model za tedenski pregled | claude-opus-5-5 | Claude piše pregled, ne trguje |
 
+Spremembe parametrov:
+
+- 2026-11-28: symbols: začetek → BTC/EUR, ETH/EUR, SOL/EUR; start_capital: začetek → 100; max_position_pct: začetek → 20 %; lookbacks: začetek → 50, 100, 200; vol_target: začetek → 40 %; vol_lookback: začetek → 30; rebalance_band: začetek → 25 %; fee_per_side: začetek → 0,26 %; slippage: začetek → 0,05 %
+
 ## Izboljševanje parametrov
 
 Zadnji preizkus: 28. 11. 2026 ob 17:29, preizkušenih 48 nastavitev na BTC/EUR, ETH/EUR od 2018-05-03; BTC/EUR, ETH/EUR, SOL/EUR od 2023-05-05.
@@ -87,4 +100,4 @@ Zadnji preizkus: 28. 11. 2026 ob 17:29, preizkušenih 48 nastavitev na BTC/EUR, 
 Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v 2 od 6 let (povprečno -4,4 odstotne točke na leto), zato se nastavitve spremenijo le ob jasni in robustni izboljšavi.
 
 ---
-Posnetek 28. 11. 2026 ob 17:31. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
+Posnetek 29. 11. 2026 ob 08:26. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
