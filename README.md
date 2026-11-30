@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Zadnji zagon | 29. 11. 2026 ob 08:26 (dnevna sveča 2026-11-28) |
+| Zadnji zagon | 30. 11. 2026 ob 09:20 (dnevna sveča 2026-11-29) |
 | Naslednji zagon | 01. 12. 2026 ob 01:17 (vsak dan, GitHub lahko zamudi nekaj minut) |
 | Naslednji tedenski pregled | 07. 12. 2026 ob 07:40 |
 | Naslednji preizkus parametrov | 06. 12. 2026 ob 03:23 |
@@ -19,7 +19,7 @@
 | Začetna vrednost | **100,00 EUR** (28. 11. 2026 ob 01:46) |
 | Trenutna vrednost | **100,00 EUR** |
 | Donos agenta | 0,00 % |
-| Kupi in drži (isti kovanci, isti dan) | -1,12 % |
+| Kupi in drži (isti kovanci, isti dan) | -0,52 % |
 | Največji padec od vrha | 0,00 % |
 | V gotovini | 100,00 EUR |
 | Posli / provizije | 0 / 0,00 EUR |
@@ -27,19 +27,19 @@
 ```mermaid
 xychart-beta
     title "Kapital (EUR): agent (1. črta) in kupi in drži (2. črta)"
-    x-axis ["11-27", "11-28"]
+    x-axis ["11-27", "11-28", "11-29"]
     y-axis "EUR" 98 --> 101
-    line [100.00, 100.00]
-    line [99.68, 98.88]
+    line [100.00, 100.00, 100.00]
+    line [99.68, 98.88, 99.48]
 ```
 
 ## Trenutno stanje kovancev
 
 | Kovanec | Zaprtje (EUR) | SMA50 | SMA100 | SMA200 | Volatilnost | Cilj | Pozicija | Odločitev |
 |---|---|---|---|---|---|---|---|---|
-| BTC/EUR | 54.271,10 | ❌ -18,2 % | ❌ -20,6 % | ❌ -13,7 % | 45 % | 0 % kapitala | 0,00 EUR | v gotovini |
-| ETH/EUR | 1.505,23 | ❌ -21,5 % | ❌ -27,3 % | ❌ -18,4 % | 64 % | 0 % kapitala | 0,00 EUR | v gotovini |
-| SOL/EUR | 64,48 | ❌ -20,0 % | ❌ -26,3 % | ❌ -16,1 % | 62 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| BTC/EUR | 54.839,30 | ❌ -16,8 % | ❌ -19,6 % | ❌ -12,7 % | 45 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| ETH/EUR | 1.513,69 | ❌ -20,5 % | ❌ -26,7 % | ❌ -17,8 % | 64 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| SOL/EUR | 65,24 | ❌ -18,4 % | ❌ -25,3 % | ❌ -15,1 % | 62 % | 0 % kapitala | 0,00 EUR | v gotovini |
 
 ## Vsi posli (0)
 
@@ -100,4 +100,4 @@ Zadnji preizkus: 29. 11. 2026 ob 11:37, preizkušenih 48 nastavitev na BTC/EUR, 
 Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v 2 od 6 let (povprečno -4,4 odstotne točke na leto), zato se nastavitve spremenijo le ob jasni in robustni izboljšavi.
 
 ---
-Posnetek 30. 11. 2026 ob 07:41. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
+Posnetek 30. 11. 2026 ob 09:20. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
