@@ -86,7 +86,7 @@ Spremembe parametrov:
 
 ## Izboljševanje parametrov
 
-Zadnji preizkus: 29. 11. 2026 ob 11:37, preizkušenih 48 nastavitev na BTC/EUR, ETH/EUR od 2018-05-03; BTC/EUR, ETH/EUR, SOL/EUR od 2023-05-05.
+Zadnji preizkus: 06. 12. 2026 ob 11:32, preizkušenih 48 nastavitev na BTC/EUR, ETH/EUR od 2018-05-03; BTC/EUR, ETH/EUR, SOL/EUR od 2023-05-05.
 
 | | Trenutno | Najboljše |
 |---|---|---|
@@ -100,4 +100,4 @@ Zadnji preizkus: 29. 11. 2026 ob 11:37, preizkušenih 48 nastavitev na BTC/EUR, 
 Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v 2 od 6 let (povprečno -4,4 odstotne točke na leto), zato se nastavitve spremenijo le ob jasni in robustni izboljšavi.
 
 ---
-Posnetek 06. 12. 2026 ob 08:30. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
+Posnetek 06. 12. 2026 ob 11:33. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
