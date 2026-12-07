@@ -7,8 +7,8 @@
 | | |
 |---|---|
 | Zadnji zagon | 06. 12. 2026 ob 08:30 (dnevna sveča 2026-12-05) |
-| Naslednji zagon | 07. 12. 2026 ob 01:17 (vsak dan, GitHub lahko zamudi nekaj minut) |
-| Naslednji tedenski pregled | 07. 12. 2026 ob 07:40 |
+| Naslednji zagon | 08. 12. 2026 ob 01:17 (vsak dan, GitHub lahko zamudi nekaj minut) |
+| Naslednji tedenski pregled | 14. 12. 2026 ob 07:40 |
 | Naslednji preizkus parametrov | 13. 12. 2026 ob 03:23 |
 | Ročni zagon | [▶ Zaženi agenta](https://github.com/Gl77738/kripto-agent/actions/workflows/trend-agent.yml) → gumb *Run workflow* |
 
@@ -45,25 +45,25 @@ xychart-beta
 
 Še ni poslov. Agent kupi, ko je zaprtje kovanca nad vsaj enim od drsečih povprečij.
 
-## Zadnji tedenski pregled (Claude, 2026-11-30)
+## Zadnji tedenski pregled (Claude, 2026-12-07)
 
 ## Stanje
-Kapital je 100,00 € (začetnih 100 €), donos od začetka in v tednu 0,0 %, padca od vrha ni. »Kupi in drži« je v istem obdobju na −1,12 %; agent je ves čas v gotovini.
+Kapital je 100,00 € (začetnih 100 €), donos od začetka in v tednu 0,0 %, padca od vrha ni. »Kupi in drži« je v istem obdobju na −19,67 %; agent je ves čas v gotovini.
 
 ## Kaj je agent naredil
 Poslov ni bilo. Agent kupi le, ko je zaprtje nad vsaj enim od povprečij SMA 50/100/200; vsi trije kovanci so pod vsemi tremi, zato je ciljni delež povsod 0 %.
 
 ## Trg
-- **BTC/EUR** (54.271,1 €): ni v trendu; pod SMA50 za 18,2 %, SMA100 za 20,6 %, SMA200 za 13,7 %. Volatilnost 44,8 % letno.
-- **ETH/EUR** (1.505,23 €): ni v trendu; pod SMA50 za 21,5 %, SMA100 za 27,3 %, SMA200 za 18,4 %. Volatilnost 63,6 %.
-- **SOL/EUR** (64,48 €): ni v trendu; pod SMA50 za 20,0 %, SMA100 za 26,3 %, SMA200 za 16,1 %. Volatilnost 62,1 %.
+- **BTC/EUR** (39.888 €): ni v trendu; pod SMA50 za 36,7 %, SMA100 za 40,6 %, SMA200 za 35,9 %. Volatilnost 70,9 % letno.
+- **ETH/EUR** (1.231,04 €): ni v trendu; pod SMA50 za 32,1 %, SMA100 za 39,2 %, SMA200 za 32,7 %. Volatilnost 69,3 %.
+- **SOL/EUR** (52,44 €): ni v trendu; pod SMA50 za 31,0 %, SMA100 za 38,9 %, SMA200 za 31,4 %. Volatilnost 82,4 %.
 
 ## Na kaj paziti
-- Nobeden ni blizu preklopa: najbližje je SMA200, a še vedno 13,7–18,4 % stran.
-- Vsi trije so ta teden še malo bolj oddaljeni od SMA200 kot prejšnji teden.
-- ETH in SOL imata volatilnost nad 60 %, zato bi ob morebitnem vstopu dobila manjši delež kot BTC.
+- Nobeden ni blizu preklopa: najbližje povprečje je povsod več kot 30 % nad ceno.
+- Volatilnost je pri vseh treh visoka (69–82 %), pri SOL najvišja; ob morebitnem vstopu bi bili deleži zato majhni.
+- Razlika do »kupi in drži« (−19,67 %) izhaja iz tega, da agent v padajočem trgu ostaja v gotovini.
 
-Vsi pregledi: [2026-W49](reviews/2026-W49.md) · [2026-W48](reviews/2026-W48.md)
+Vsi pregledi: [2026-W50](reviews/2026-W50.md) · [2026-W49](reviews/2026-W49.md) · [2026-W48](reviews/2026-W48.md)
 
 ## Parametri trgovanja
 
@@ -100,4 +100,4 @@ Zadnji preizkus: 06. 12. 2026 ob 11:32, preizkušenih 48 nastavitev na BTC/EUR, 
 Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v 2 od 6 let (povprečno -4,4 odstotne točke na leto), zato se nastavitve spremenijo le ob jasni in robustni izboljšavi.
 
 ---
-Posnetek 06. 12. 2026 ob 11:33. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
+Posnetek 07. 12. 2026 ob 07:41. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
