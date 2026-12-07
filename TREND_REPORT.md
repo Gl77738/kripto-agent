@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Zadnji zagon | 06. 12. 2026 ob 08:30 (dnevna sveča 2026-12-05) |
+| Zadnji zagon | 07. 12. 2026 ob 09:08 (dnevna sveča 2026-12-06) |
 | Naslednji zagon | 08. 12. 2026 ob 01:17 (vsak dan, GitHub lahko zamudi nekaj minut) |
 | Naslednji tedenski pregled | 14. 12. 2026 ob 07:40 |
 | Naslednji preizkus parametrov | 13. 12. 2026 ob 03:23 |
@@ -19,7 +19,7 @@
 | Začetna vrednost | **100,00 EUR** (28. 11. 2026 ob 01:46) |
 | Trenutna vrednost | **100,00 EUR** |
 | Donos agenta | 0,00 % |
-| Kupi in drži (isti kovanci, isti dan) | -19,67 % |
+| Kupi in drži (isti kovanci, isti dan) | -13,82 % |
 | Največji padec od vrha | 0,00 % |
 | V gotovini | 100,00 EUR |
 | Posli / provizije | 0 / 0,00 EUR |
@@ -27,19 +27,19 @@
 ```mermaid
 xychart-beta
     title "Kapital (EUR): agent (1. črta) in kupi in drži (2. črta)"
-    x-axis ["11-27", "11-28", "11-29", "11-30", "12-01", "12-03", "12-04", "12-05"]
+    x-axis ["11-27", "11-28", "11-29", "11-30", "12-01", "12-03", "12-04", "12-05", "12-06"]
     y-axis "EUR" 78 --> 105
-    line [100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00]
-    line [99.68, 98.88, 99.48, 102.48, 100.05, 94.73, 80.75, 80.33]
+    line [100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00]
+    line [99.68, 98.88, 99.48, 102.48, 100.05, 94.73, 80.75, 80.33, 86.18]
 ```
 
 ## Trenutno stanje kovancev
 
 | Kovanec | Zaprtje (EUR) | SMA50 | SMA100 | SMA200 | Volatilnost | Cilj | Pozicija | Odločitev |
 |---|---|---|---|---|---|---|---|---|
-| BTC/EUR | 39.888,00 | ❌ -36,7 % | ❌ -40,6 % | ❌ -35,9 % | 71 % | 0 % kapitala | 0,00 EUR | v gotovini |
-| ETH/EUR | 1.231,04 | ❌ -32,1 % | ❌ -39,2 % | ❌ -32,7 % | 69 % | 0 % kapitala | 0,00 EUR | v gotovini |
-| SOL/EUR | 52,44 | ❌ -31,0 % | ❌ -38,9 % | ❌ -31,4 % | 82 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| BTC/EUR | 42.905,30 | ❌ -31,3 % | ❌ -35,8 % | ❌ -31,0 % | 77 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| ETH/EUR | 1.323,92 | ❌ -26,3 % | ❌ -34,3 % | ❌ -27,5 % | 76 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| SOL/EUR | 56,56 | ❌ -24,8 % | ❌ -33,9 % | ❌ -25,9 % | 88 % | 0 % kapitala | 0,00 EUR | v gotovini |
 
 ## Vsi posli (0)
 
@@ -100,4 +100,4 @@ Zadnji preizkus: 06. 12. 2026 ob 11:32, preizkušenih 48 nastavitev na BTC/EUR, 
 Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v 2 od 6 let (povprečno -4,4 odstotne točke na leto), zato se nastavitve spremenijo le ob jasni in robustni izboljšavi.
 
 ---
-Posnetek 07. 12. 2026 ob 07:41. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
+Posnetek 07. 12. 2026 ob 09:08. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
