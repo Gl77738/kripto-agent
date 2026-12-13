@@ -86,13 +86,13 @@ Spremembe parametrov:
 
 ## Izboljševanje parametrov
 
-Zadnji preizkus: 06. 12. 2026 ob 11:32, preizkušenih 48 nastavitev na BTC/EUR, ETH/EUR od 2018-05-03; BTC/EUR, ETH/EUR, SOL/EUR od 2023-05-05.
+Zadnji preizkus: 13. 12. 2026 ob 17:10, preizkušenih 48 nastavitev na BTC/EUR, ETH/EUR od 2018-05-03; BTC/EUR, ETH/EUR, SOL/EUR od 2023-05-05.
 
 | | Trenutno | Najboljše |
 |---|---|---|
 | Nastavitev | SMA 50/100/200 · volatilnost 40% · pas 25% | SMA 50/100/200 · volatilnost 40% · pas 25% |
 | Sharpe (slabši od obeh obdobij) | 0,94 | 0,94 |
-| Letni donos 2018– | 17,5 % | 17,5 % |
+| Letni donos 2018– | 17,4 % | 17,4 % |
 | Največji padec 2018– | -29,3 % | -29,3 % |
 | Leta v plusu 2018– | 82 % | 82 % |
 
@@ -100,4 +100,4 @@ Zadnji preizkus: 06. 12. 2026 ob 11:32, preizkušenih 48 nastavitev na BTC/EUR, 
 Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v 2 od 6 let (povprečno -4,4 odstotne točke na leto), zato se nastavitve spremenijo le ob jasni in robustni izboljšavi.
 
 ---
-Posnetek 13. 12. 2026 ob 14:28. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
+Posnetek 13. 12. 2026 ob 17:11. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
