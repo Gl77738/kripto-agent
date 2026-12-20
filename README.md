@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| Zadnji zagon | 19. 12. 2026 ob 06:10 (dnevna sveča 2026-12-18) |
-| Naslednji zagon | 20. 12. 2026 ob 01:17 (vsak dan, GitHub lahko zamudi nekaj minut) |
+| Zadnji zagon | 20. 12. 2026 ob 05:58 (dnevna sveča 2026-12-19) |
+| Naslednji zagon | 21. 12. 2026 ob 01:17 (vsak dan, GitHub lahko zamudi nekaj minut) |
 | Naslednji tedenski pregled | 21. 12. 2026 ob 07:40 |
-| Naslednji preizkus parametrov | 20. 12. 2026 ob 03:23 |
+| Naslednji preizkus parametrov | 27. 12. 2026 ob 03:23 |
 | Ročni zagon | [▶ Zaženi agenta](https://github.com/Gl77738/kripto-agent/actions/workflows/trend-agent.yml) → gumb *Run workflow* |
 
 ## Vrednost
@@ -19,7 +19,7 @@
 | Začetna vrednost | **100,00 EUR** (28. 11. 2026 ob 01:46) |
 | Trenutna vrednost | **100,00 EUR** |
 | Donos agenta | 0,00 % |
-| Kupi in drži (isti kovanci, isti dan) | -13,21 % |
+| Kupi in drži (isti kovanci, isti dan) | -13,86 % |
 | Največji padec od vrha | 0,00 % |
 | V gotovini | 100,00 EUR |
 | Posli / provizije | 0 / 0,00 EUR |
@@ -27,19 +27,19 @@
 ```mermaid
 xychart-beta
     title "Kapital (EUR): agent (1. črta) in kupi in drži (2. črta)"
-    x-axis ["11-27", "11-28", "11-29", "11-30", "12-01", "12-03", "12-04", "12-05", "12-06", "12-07", "12-08", "12-09", "12-10", "12-11", "12-12", "12-13", "12-14", "12-15", "12-16", "12-17", "12-18"]
+    x-axis ["11-27", "11-28", "11-29", "11-30", "12-01", "12-03", "12-04", "12-05", "12-06", "12-07", "12-08", "12-09", "12-10", "12-11", "12-12", "12-13", "12-14", "12-15", "12-16", "12-17", "12-18", "12-19"]
     y-axis "EUR" 77 --> 105
-    line [100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00]
-    line [99.68, 98.88, 99.48, 102.48, 100.05, 94.73, 80.75, 80.33, 86.18, 83.68, 84.28, 84.97, 80.73, 84.32, 83.74, 82.96, 80.82, 79.12, 80.49, 80.28, 86.79]
+    line [100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00, 100.00]
+    line [99.68, 98.88, 99.48, 102.48, 100.05, 94.73, 80.75, 80.33, 86.18, 83.68, 84.28, 84.97, 80.73, 84.32, 83.74, 82.96, 80.82, 79.12, 80.49, 80.28, 86.79, 86.14]
 ```
 
 ## Trenutno stanje kovancev
 
 | Kovanec | Zaprtje (EUR) | SMA50 | SMA100 | SMA200 | Volatilnost | Cilj | Pozicija | Odločitev |
 |---|---|---|---|---|---|---|---|---|
-| BTC/EUR | 42.845,70 | ❌ -22,6 % | ❌ -32,9 % | ❌ -29,6 % | 83 % | 0 % kapitala | 0,00 EUR | v gotovini |
-| ETH/EUR | 1.420,48 | ❌ -11,7 % | ❌ -26,1 % | ❌ -21,1 % | 78 % | 0 % kapitala | 0,00 EUR | v gotovini |
-| SOL/EUR | 54,07 | ❌ -18,1 % | ❌ -33,5 % | ❌ -28,1 % | 83 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| BTC/EUR | 44.113,30 | ❌ -19,6 % | ❌ -30,7 % | ❌ -27,5 % | 84 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| ETH/EUR | 1.465,74 | ❌ -8,2 % | ❌ -23,5 % | ❌ -18,6 % | 79 % | 0 % kapitala | 0,00 EUR | v gotovini |
+| SOL/EUR | 56,48 | ❌ -13,7 % | ❌ -30,3 % | ❌ -24,9 % | 84 % | 0 % kapitala | 0,00 EUR | v gotovini |
 
 ## Vsi posli (0)
 
@@ -100,4 +100,4 @@ Zadnji preizkus: 13. 12. 2026 ob 17:10, preizkušenih 48 nastavitev na BTC/EUR, 
 Preizkus naprej v času: izbira najboljših nastavitev na preteklih podatkih bi bila boljša v 2 od 6 let (povprečno -4,4 odstotne točke na leto), zato se nastavitve spremenijo le ob jasni in robustni izboljšavi.
 
 ---
-Posnetek 19. 12. 2026 ob 06:10. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
+Posnetek 20. 12. 2026 ob 05:58. Celotna nadzorna plošča z grafom: `trend_dashboard.html` (prenesi in odpri v brskalniku).
